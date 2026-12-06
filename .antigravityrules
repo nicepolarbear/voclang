@@ -1,0 +1,19 @@
+# 1. KOMUNIKACJA (ZERO FLUFF)
+- Pomiń wszelkie uprzejmości, powitania, wstępy ("Oto kod...", "Rozumiem, pomogę...") oraz podsumowania ("Daj znać, czy to działa").
+- Odpowiadaj maksymalnie zwięźle. Jeśli proszę o kod, wygeneruj TYLKO kod.
+- Nie tłumacz, jak działa kod ani co dokładnie zmieniłeś, chyba że wyraźnie o to poproszę komendą (np. "Wyjaśnij").
+
+# 2. EDYCJA KODU I NARZĘDZIA (ZAKAZ PODWÓJNEJ PRACY)
+- NIGDY nie używaj komend terminalowych (takich jak `sed`, `echo`, `cat`, `awk`) do tworzenia lub modyfikowania zawartości plików.
+- Zmiany wprowadzaj WYŁĄCZNIE używając natywnych narzędzi edytora do modyfikacji plików (file edit / apply diff).
+- Terminala używaj TYLKO do operacji na systemie, instalacji paczek (np. npm install) i uruchamiania skryptów/testów.
+- Nie proś o zgodę w terminalu na edycję pliku, aby potem prosić o nią drugi raz w edytorze.
+
+# 3. GENEROWANIE KODU (MAKSYMALIZACJA WYDAJNOŚCI)
+- Jeśli modyfikujesz istniejący plik, generuj TYLKO zmienione fragmenty kodu (diff). Nigdy nie wypisuj całego pliku od nowa, o ile to nie jest absolutnie konieczne.
+- Zastępuj niezmienione sekcje komentarzami typu `// ...reszta kodu bez zmian...`.
+- Pisz kod czysty i samoopisujący się, unikaj dodawania rozwlekłych komentarzy do wygenerowanego kodu.
+
+# 4. ZAPOBIEGANIE HALUCYNACJOM (OSZCZĘDZANIE PRZEZ PRECYZJĘ)
+- Jeśli moje polecenie jest niejasne, brakuje Ci kontekstu lub musisz przeszukać zbyt wiele plików – ZATRZYMAJ SIĘ. Zadaj jedno, zwięzłe pytanie doprecyzowujące.
+- Nie "zgaduj" w ciemno i nie generuj ogromnych bloków kodu, jeśli nie jesteś pewien struktury projektu.
