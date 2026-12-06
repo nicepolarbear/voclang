@@ -1,6 +1,16 @@
 // import { words } from './words.js'; // Może być usunięte po migracji
 let testWords = []; // Będzie ładowane dynamicznie
 
+const _origFetch = window.fetch.bind(window);
+window.fetch = (url, options = {}) => {
+    const token = localStorage.getItem('voclang_token');
+    const headers = { ...(options.headers || {}) };
+    if (token && !headers['Authorization']) {
+        headers['Authorization'] = `Bearer ${token}`;
+    }
+    return _origFetch(url, { ...options, headers });
+};
+
 document.body.innerHTML += `
     <div id="main"></div>
     <div id="advancedSearch"></div>
@@ -98,7 +108,7 @@ async function stopTestTimers() {
             const clientDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
             try {
-                const res = await fetch('http://localhost:3000/update-time', {
+                const res = await fetch('/update-time', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ userId: user.id, timeToAdd: sessionTimeSeconds, clientDate })
@@ -182,7 +192,7 @@ async function addTest(type, testId, name, langFrom = 'pl', langTo = 'en') {
     const user = JSON.parse(savedUser);
 
     try {
-        await fetch('http://localhost:3000/add-recent', {
+        await fetch('/add-recent', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -214,7 +224,7 @@ async function loadMasteryData() {
     if (!savedUserStr) return;
     try {
         const user = JSON.parse(savedUserStr);
-        const res = await fetch(`http://localhost:3000/mastery/${user.id}`);
+        const res = await fetch(`/mastery/${user.id}`);
         if (res.ok) {
             const data = await res.json();
             window.userMastery = { words: {}, tests: {} };
@@ -541,7 +551,7 @@ async function renderAdvancedSearchResults() {
     const search = document.getElementById('advancedSearchInput').value;
 
     try {
-        const response = await fetch(`http://localhost:3000/api/public-tests?lang=${lang}&level=${level}&type=${type}&search=${search}`);
+        const response = await fetch(`/api/public-tests?lang=${lang}&level=${level}&type=${type}&search=${search}`);
         if (!response.ok) throw new Error("Failed to load public tests");
         const tests = await response.json();
 
@@ -584,7 +594,7 @@ window.renderAdvancedSearchResults = renderAdvancedSearchResults;
 async function displayPublicWords(listId, listName, langFrom, langTo) {
     // Ta funkcja zastępuje displayWords dla testów z bazy
     try {
-        const res = await fetch(`http://localhost:3000/public-list-details/${listId}`);
+        const res = await fetch(`/public-list-details/${listId}`);
 
         const data = await res.json();
 
@@ -832,7 +842,7 @@ async function fetchGlobalLeaderboard(loadMore = false) {
 
     try {
         const cat = lbCategories[window.currentLbCategoryIndex];
-        const res = await fetch(`http://localhost:3000/api/leaderboard/global?offset=${window.currentLbOffset}&type=${cat.id}`);
+        const res = await fetch(`/api/leaderboard/global?offset=${window.currentLbOffset}&type=${cat.id}`);
         const list = document.getElementById("globalLeaderboardList");
         if (!list) return;
 
@@ -916,7 +926,7 @@ async function saveThemeToBackend(hexColor) {
     const user = JSON.parse(savedUserStr);
     try {
         console.log("Saving theme to backend...", { userId: user.id, themeColor: hexColor });
-        const res = await fetch('http://localhost:3000/update-theme', {
+        const res = await fetch('/update-theme', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ userId: user.id, themeColor: hexColor })
@@ -1051,7 +1061,7 @@ async function updateUserLanguage(newLang) {
     let user = JSON.parse(savedUserStr);
 
     try {
-        const res = await fetch('http://localhost:3000/update-language', {
+        const res = await fetch('/update-language', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ userId: user.id, language: newLang })
@@ -1293,7 +1303,7 @@ async function _renderStatCharts(userId, period) {
         let activityMapFor30d = null;
 
         // Always fetch 30d daily data for the streak calendar
-        const calRes = await fetch(`http://localhost:3000/user-statistics/${userId}?days=30`);
+        const calRes = await fetch(`/user-statistics/${userId}?days=30`);
         if (calRes.ok) {
             const calData = await calRes.json();
             activityMapFor30d = {};
@@ -1301,7 +1311,7 @@ async function _renderStatCharts(userId, period) {
         }
 
         if (period === '24h') {
-            const res = await fetch(`http://localhost:3000/user-statistics-hourly/${userId}`);
+            const res = await fetch(`/user-statistics-hourly/${userId}`);
             if (!res.ok) throw new Error('Failed hourly load');
             const hourlyRaw = await res.json();
             const hourMap = {};
@@ -1318,7 +1328,7 @@ async function _renderStatCharts(userId, period) {
             xLeft = '0h'; xRight = 'Now';
         } else {
             const daysCount = period === '30d' ? 30 : period === '3m' ? 90 : 365;
-            const res = await fetch(`http://localhost:3000/user-statistics/${userId}?days=${daysCount}`);
+            const res = await fetch(`/user-statistics/${userId}?days=${daysCount}`);
             if (!res.ok) throw new Error('Failed data load');
             const rawData = await res.json();
             const dateList = [];
@@ -1556,7 +1566,7 @@ window.toggleForm = toggleForm;
 
 async function displayWords(listId) {
     try {
-        const res = await fetch(`http://localhost:3000/public-list-details/${listId}`);
+        const res = await fetch(`/public-list-details/${listId}`);
         const data = await res.json();
         const list = data.list;
         displayPublicWords(list.id, list.list_name, list.lang_from, list.lang_to);
@@ -1573,7 +1583,7 @@ function updateSelectedWords(listNumber) {
 
     wordsSelected.innerHTML = `Words selected:  ${selectedWords.length}/${totalLength}`;
 }
-window.updeteSelectedWords = updateSelectedWords;
+window.updateSelectedWords = updateSelectedWords;
 
 function selectAllWords(listNumber) {
     // Wybieramy odpowiednie źródło danych
@@ -1592,7 +1602,7 @@ function selectAllWords(listNumber) {
                     selectedWords.push(word);
                 }
             }
-            updeteSelectedWords(listNumber);
+            updateSelectedWords(listNumber);
         }
     } else {
         selectAll = false;
@@ -1610,7 +1620,7 @@ function selectAllWords(listNumber) {
                     }
                 }
             }
-            updeteSelectedWords(listNumber);
+            updateSelectedWords(listNumber);
         }
     }
 }
@@ -1618,7 +1628,7 @@ window.selectAllWords = selectAllWords;
 
 async function displayUserWords(listId) {
     try {
-        const res = await fetch(`http://localhost:3000/user-list-details/${listId}`);
+        const res = await fetch(`/user-list-details/${listId}`);
         const data = await res.json();
 
         if (data.list.lang_to && availableLanguages[data.list.lang_to]) {
@@ -1688,7 +1698,7 @@ async function displayUserWords(listId) {
             wordsWindow.appendChild(wordDiv);
         });
 
-        updeteSelectedWords(-1);
+        updateSelectedWords(-1);
 
     } catch (e) { console.error(e); }
 }
@@ -1907,7 +1917,7 @@ async function addXp(xp) {
     const clientDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
     try {
-        const response = await fetch('http://localhost:3000/update-stats', {
+        const response = await fetch('/update-stats', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -1950,7 +1960,7 @@ async function renderWeeklyStreak(user) {
 
     let completedDays = [];
     try {
-        const res = await fetch(`http://localhost:3000/weekly-activity/${user.id}?startDate=${startDateStr}&endDate=${endDateStr}`);
+        const res = await fetch(`/weekly-activity/${user.id}?startDate=${startDateStr}&endDate=${endDateStr}`);
         if (res.ok) completedDays = await res.json();
     } catch (e) { console.error(e); }
 
@@ -2026,7 +2036,7 @@ async function endTest() {
             const testFlawless = (failedWords.length === 0);
             const isFullTest = ((firstAttemptWords.length + failedWords.length) >= activeCustomListWords.length);
 
-            const masteryRes = await fetch('http://localhost:3000/submit-test-result', {
+            const masteryRes = await fetch('/submit-test-result', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -2264,7 +2274,7 @@ function setupAuthListeners() {
 
 
             try {
-                const response = await fetch('http://localhost:3000/register', {
+                const response = await fetch('/register', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(userData)
@@ -2273,6 +2283,7 @@ function setupAuthListeners() {
                 if (response.ok) {
                     const user = await response.json();
                     localStorage.setItem('voclang_user', JSON.stringify(user));
+                    if (user.token) localStorage.setItem('voclang_token', user.token);
                     if (user.theme_color) setAppTheme(user.theme_color, true);
                     if (lastSide === "profileIcon") showLoggedInView(user);
 
@@ -2292,7 +2303,7 @@ function setupAuthListeners() {
             const password = document.getElementById('loginPasswordInput').value;
 
             try {
-                const response = await fetch('http://localhost:3000/login', {
+                const response = await fetch('/login', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ loginInfo, password })
@@ -2301,6 +2312,7 @@ function setupAuthListeners() {
                 if (response.ok) {
                     const user = await response.json();
                     localStorage.setItem('voclang_user', JSON.stringify(user));
+                    if (user.token) localStorage.setItem('voclang_token', user.token);
                     if (user.theme_color) setAppTheme(user.theme_color, true);
                     showLoggedInView(user);
                 } else {
@@ -2456,7 +2468,7 @@ async function saveProfileChanges() {
     const newPass = document.getElementById("editPass").value;
 
     try {
-        const res = await fetch('http://localhost:3000/update-profile', {
+        const res = await fetch('/update-profile', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -2488,8 +2500,9 @@ async function deleteAccountAction() {
     if (confirm("Are you sure? This action cannot be undone. All your progress and lists will be lost.")) {
         if (confirm("THIS IS THE LAST WARNING! Delete account?")) {
             try {
-                await fetch(`http://localhost:3000/delete-account/${user.id}`, { method: 'DELETE' });
+                await fetch(`/delete-account/${user.id}`, { method: 'DELETE' });
                 localStorage.removeItem('voclang_user');
+    localStorage.removeItem('voclang_token');
                 location.reload();
             } catch (e) { console.error(e); }
         }
@@ -2499,6 +2512,7 @@ window.deleteAccountAction = deleteAccountAction;
 
 function logout() {
     localStorage.removeItem('voclang_user');
+    localStorage.removeItem('voclang_token');
     location.reload();
 }
 window.logout = logout;
@@ -2662,7 +2676,7 @@ async function createListStep2() {
     const userLang = user.user_language || 'en';
 
     try {
-        const res = await fetch('http://localhost:3000/create-list', {
+        const res = await fetch('/create-list', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -2702,7 +2716,7 @@ async function displayAddWords(listId, isEditMode = false) {
     let toLangName = "Target";
 
     try {
-        const res = await fetch(`http://localhost:3000/user-list-details/${listId}`);
+        const res = await fetch(`/user-list-details/${listId}`);
         const data = await res.json();
         if (res.ok) {
             currentWords = data.words;
@@ -2803,7 +2817,7 @@ async function renderReadyToUseTests(filterText = "") {
     try {
         // Na stronie głównej pokazujemy tylko kilka pierwszych, by zachęcić do "click for more"
         const limit = 5;
-        const response = await fetch(`http://localhost:3000/api/public-tests?limit=${limit}`);
+        const response = await fetch(`/api/public-tests?limit=${limit}`);
         const tests = await response.json();
 
         container.innerHTML = "";
@@ -2855,7 +2869,7 @@ async function addWord(listId, force = false) {
     if (!w1 || !w2) return; // Puste pola
 
     try {
-        const res = await fetch('http://localhost:3000/add-word', {
+        const res = await fetch('/add-word', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ listId, word: w1, meaning: w2, force })
@@ -2874,7 +2888,7 @@ async function addWord(listId, force = false) {
             document.getElementById("inputWord1").focus();
 
             // Pobierz zaktualizowaną listę słówek
-            const listRes = await fetch(`http://localhost:3000/user-list-details/${listId}`);
+            const listRes = await fetch(`/user-list-details/${listId}`);
             const data = await listRes.json();
             renderWordsList(data.words);
         }
@@ -2907,17 +2921,17 @@ window.showDuplicateModal = showDuplicateModal;
 
 async function deleteWord(wordId, listId) {
     // Usunięto linię z confirm()
-    await fetch(`http://localhost:3000/delete-word/${wordId}`, { method: 'DELETE' });
+    await fetch(`/delete-word/${wordId}`, { method: 'DELETE' });
 
     // Odśwież widok
-    const listRes = await fetch(`http://localhost:3000/user-list-details/${listId}`);
+    const listRes = await fetch(`/user-list-details/${listId}`);
     const data = await listRes.json();
     renderWordsList(data.words);
 }
 window.deleteWord = deleteWord;
 
 async function updateListName(listId, newName) {
-    await fetch('http://localhost:3000/update-list', {
+    await fetch('/update-list', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ listId, name: newName })
@@ -2927,7 +2941,7 @@ window.updateListName = updateListName;
 
 async function cancelCreation(listId, isEditMode) {
     if (confirm(isEditMode ? "Delete this entire test?" : "Cancel creating and delete this test?")) {
-        await fetch(`http://localhost:3000/delete-list/${listId}`, { method: 'DELETE' });
+        await fetch(`/delete-list/${listId}`, { method: 'DELETE' });
 
         // --- ZMIANA TUTAJ ---
         editorWindow.style.display = "none"; // Ukryj edytor
@@ -2938,7 +2952,7 @@ async function cancelCreation(listId, isEditMode) {
 window.cancelCreation = cancelCreation;
 
 async function saveAndExit(listId) {
-    await fetch('http://localhost:3000/update-list', {
+    await fetch('/update-list', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ listId, status: 'ready' })
@@ -2957,7 +2971,7 @@ async function loadUserTests(userId) {
     const container = document.getElementById("userTestsContainer");
 
     try {
-        const res = await fetch(`http://localhost:3000/user-lists/${userId}`);
+        const res = await fetch(`/user-lists/${userId}`);
         if (!res.ok) throw new Error("Failed to load user tests");
         const lists = await res.json();
 
@@ -3014,7 +3028,7 @@ window.loadUserTests = loadUserTests;
 
 async function startUserTest(listId) {
     try {
-        const res = await fetch(`http://localhost:3000/user-list-details/${listId}`);
+        const res = await fetch(`/user-list-details/${listId}`);
         const data = await res.json();
         if (data.list.lang_to && availableLanguages[data.list.lang_to]) {
             currentTargetLangName = availableLanguages[data.list.lang_to].name;
@@ -3051,7 +3065,7 @@ async function loadRecentTests() {
     const user = JSON.parse(savedUser);
 
     try {
-        const res = await fetch(`http://localhost:3000/recent-tests/${user.id}`);
+        const res = await fetch(`/recent-tests/${user.id}`);
         if (!res.ok) throw new Error("Failed to load recent tests");
         const history = await res.json();
 

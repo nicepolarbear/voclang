@@ -8,7 +8,42 @@ const app = express(); // <--- TA LINIA MUSI BYĆ TUTAJ (to definiuje 'app')
 // Middleware
 app.use(cors());
 app.use(bodyParser.json());
-app.use(express.static('.'));
+const path = require('path');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const JWT_SECRET = process.env.JWT_SECRET || 'voclang_dev_secret_change_in_prod';
+
+function sanitizeUser(user) {
+    if (!user) return null;
+    const { password, ...safeUser } = user;
+    return safeUser;
+}
+
+function authenticateToken(req, res, next) {
+    const authHeader = req.headers['authorization'];
+    const token = authHeader && authHeader.split(' ')[1];
+    if (!token) return res.status(401).json({ error: 'Unauthorized' });
+
+    jwt.verify(token, JWT_SECRET, (err, payload) => {
+        if (err) return res.status(403).json({ error: 'Invalid or expired token' });
+        req.userId = payload.userId;
+        next();
+    });
+}
+
+function requireSameUser(req, res, next) {
+    const targetId = req.params.userId || req.params.id || (req.body && req.body.userId);
+    if (targetId !== undefined && Number(targetId) !== req.userId) {
+        return res.status(403).json({ error: 'Forbidden' });
+    }
+    next();
+}
+
+app.use('/images', express.static(path.join(__dirname, 'images')));
+app.use('/sounds', express.static(path.join(__dirname, 'sounds')));
+app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
+app.get('/style.css', (req, res) => res.sendFile(path.join(__dirname, 'style.css')));
+app.get('/script.js', (req, res) => res.sendFile(path.join(__dirname, 'script.js')));
 
 // Database connection configuration
 const db = mysql.createPool({
@@ -44,7 +79,21 @@ process.on('unhandledRejection', (reason, promise) => {
 });
 
 // --- REGISTER ROUTE ---
-app.post('/register', (req, res) => {
+app.post('/register', async (req, res) => {
+    const { nickname, email, password, language, themeColor } = req.body;
+    const userLang = language || 'en';
+    const finalColor = themeColor || '#00da50';
+    try {
+        const hashedPassword = await bcrypt.hash(password, 10);
+        const sql = "INSERT INTO users (nickname, email, password, user_language, theme_color) VALUES (?, ?, ?, ?, ?)";
+        db.query(sql, [nickname, email, hashedPassword, userLang, finalColor], (err, result) => {
+            if (err) return res.status(500).send("Database error");
+            const user = { id: result.insertId, nickname, email, xp_points: 0, learned_words: 0, hours_spent: 0, user_language: userLang, theme_color: finalColor };
+            const token = jwt.sign({ userId: user.id }, JWT_SECRET, { expiresIn: '30d' });
+            res.json({ ...user, token });
+        });
+    } catch (e) { res.status(500).send("Server error"); }
+}); /*
     const { nickname, email, password, language, themeColor } = req.body;
     const userLang = language || 'en';
     const finalColor = themeColor || '#00da50';
@@ -66,7 +115,30 @@ app.post('/register', (req, res) => {
     });
 });
 
+*/
 // --- LOGIN ROUTE ---
+app.post('/login', (req, res) => {
+    const { loginInfo, password } = req.body;
+    const sql = "SELECT * FROM users WHERE email = ? OR nickname = ? LIMIT 1";
+    db.query(sql, [loginInfo, loginInfo], async (err, results) => {
+        if (err) return res.status(500).send("Server error");
+        if (results.length === 0) return res.status(401).send("Invalid credentials");
+        const user = results[0];
+        let isMatch = false;
+        if (user.password && user.password.startsWith('$2')) {
+            isMatch = await bcrypt.compare(password, user.password);
+        } else {
+            isMatch = (password === user.password);
+            if (isMatch) {
+                const newHash = await bcrypt.hash(password, 10);
+                db.query("UPDATE users SET password = ? WHERE id = ?", [newHash, user.id], () => {});
+            }
+        }
+        if (!isMatch) return res.status(401).send("Invalid credentials");
+        const token = jwt.sign({ userId: user.id }, JWT_SECRET, { expiresIn: '30d' });
+        res.json({ ...sanitizeUser(user), token });
+    });
+}); /*
 app.post('/login', (req, res) => {
     const { loginInfo, password } = req.body;
     const sql = "SELECT * FROM users WHERE (email = ? OR nickname = ?) AND password = ?";
@@ -81,8 +153,9 @@ app.post('/login', (req, res) => {
     });
 });
 
+*/
 // --- UPDATE THEME ROUTE ---
-app.post('/update-theme', (req, res) => {
+app.post('/update-theme', authenticateToken, requireSameUser, (req, res) => {
     const { userId, themeColor } = req.body;
     console.log("Updating theme for user:", userId, "to color:", themeColor);
     const sql = "UPDATE users SET theme_color = ? WHERE id = ?";
@@ -98,7 +171,7 @@ app.post('/update-theme', (req, res) => {
 });
 
 // --- UPDATE LANGUAGE ROUTE ---
-app.post('/update-language', (req, res) => {
+app.post('/update-language', authenticateToken, requireSameUser, (req, res) => {
     const { userId, language } = req.body;
     const sql = "UPDATE users SET user_language = ? WHERE id = ?";
     
@@ -112,7 +185,7 @@ app.post('/update-language', (req, res) => {
 // update stats
 
 // --- UPDATE STATS & STREAK ---
-app.post('/update-stats', (req, res) => {
+app.post('/update-stats', authenticateToken, requireSameUser, (req, res) => {
     const { userId, xpToAdd, wordsToAdd, clientDate } = req.body;
     
     // ZABEZPIECZENIE: Weryfikacja czasu klienta vs czasu serwera
@@ -129,9 +202,9 @@ app.post('/update-stats', (req, res) => {
     }
 
     // 1. Zapisujemy dzisiejszą datę do nowej tabeli logów (IGNORE zablokuje błędy przy duplikatach)
-    const logSql = "INSERT IGNORE INTO activity_logs (user_id, activity_date) VALUES (?, ?)";
+    const logSql = "INSERT INTO activity_logs (user_id, activity_date, xp_gained, words_learned) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE xp_gained = xp_gained + VALUES(xp_gained), words_learned = words_learned + VALUES(words_learned)";
     
-    db.query(logSql, [userId, today], (err) => {
+    const xpVal = Number(xpToAdd) || 0; const wordsVal = Number(wordsToAdd) || 0; db.query("INSERT INTO hourly_logs (user_id, log_date, log_hour, xp_gained) VALUES (?, CURDATE(), ?, ?) ON DUPLICATE KEY UPDATE xp_gained = xp_gained + VALUES(xp_gained)", [userId, new Date().getHours(), xpVal], () => {}); db.query(logSql, [userId, today, xpVal, wordsVal], (err) => {
         if (err) return res.status(500).send(err);
 
         // 2. Pobieramy i aktualizujemy dotychczasowy streak
@@ -176,7 +249,7 @@ app.post('/update-stats', (req, res) => {
                 
                 // Zwracamy zaktualizowanego użytkownika do frontendu
                 db.query("SELECT * FROM users WHERE id = ?", [userId], (err, finalResults) => {
-                    res.json(finalResults[0]);
+                    res.json(sanitizeUser(finalResults[0]));
                 });
             });
         });
@@ -185,7 +258,7 @@ app.post('/update-stats', (req, res) => {
 
 // --- GET WEEKLY ACTIVITY ---
 // --- GET WEEKLY ACTIVITY ---
-app.get('/weekly-activity/:userId', (req, res) => {
+app.get('/weekly-activity/:userId', authenticateToken, requireSameUser, (req, res) => {
     const { userId } = req.params;
     const { startDate, endDate } = req.query; 
 
@@ -207,7 +280,7 @@ app.get('/weekly-activity/:userId', (req, res) => {
 // --- USER TESTS API (WKLEJ TO DO server.js) ---
 
 // 1. Stwórz nową listę
-app.post('/create-list', (req, res) => {
+app.post('/create-list', authenticateToken, requireSameUser, (req, res) => {
     // ZMIANA: Dodajemy langFrom i langTo
     const { userId, name, langFrom, langTo } = req.body; 
     
@@ -240,8 +313,13 @@ app.post('/create-list', (req, res) => {
 });
 
 // 2. Dodaj słówko
-app.post('/add-word', (req, res) => {
+app.post('/add-word', authenticateToken, requireSameUser, async (req, res) => {
     const { listId, word, meaning, force } = req.body;
+    try {
+        const [ownRows] = await db.promise().query("SELECT id FROM word_lists WHERE id = ? AND user_id = ?", [listId, req.userId]);
+        if (ownRows.length === 0) return res.status(403).json({ error: 'Forbidden' });
+    } catch (ownErr) { return res.status(500).send(ownErr); }
+
 
     if (!force) {
         const checkSql = "SELECT * FROM user_words WHERE list_id = ? AND (word_1 = ? OR word_2 = ?)";
@@ -266,7 +344,7 @@ app.post('/add-word', (req, res) => {
 });
 
 // 3. Pobierz listy użytkownika
-app.get('/user-lists/:userId', (req, res) => {
+app.get('/user-lists/:userId', authenticateToken, requireSameUser, (req, res) => {
     const sql = `SELECT * FROM word_lists WHERE user_id = ? ORDER BY id DESC`;
     db.query(sql, [req.params.userId], (err, results) => {
         if (err) return res.status(500).send(err);
@@ -325,11 +403,11 @@ app.get('/public-list-details/:listId', (req, res) => {
 });
 
 // 4.5 Szczegóły listy (UŻYTKOWNIKA)
-app.get('/user-list-details/:listId', (req, res) => {
-    const listSql = "SELECT * FROM word_lists WHERE id = ?";
+app.get('/user-list-details/:listId', authenticateToken, requireSameUser, (req, res) => {
+    const listSql = "SELECT * FROM word_lists WHERE id = ? AND user_id = ?";
     const wordsSql = "SELECT * FROM user_words WHERE list_id = ?";
     
-    db.query(listSql, [req.params.listId], (err, listResult) => {
+    db.query(listSql, [req.params.listId, req.userId], (err, listResult) => {
         if (err) return res.status(500).send(err);
         if (listResult.length === 0) return res.status(404).send("List not found");
 
@@ -341,7 +419,7 @@ app.get('/user-list-details/:listId', (req, res) => {
 });
 
 // 5. Aktualizacja (Zakończ lub zmień nazwę)
-app.post('/update-list', (req, res) => {
+app.post('/update-list', authenticateToken, requireSameUser, (req, res) => {
     const { listId, status, name } = req.body;
     let sql = "UPDATE word_lists SET ";
     let params = [];
@@ -349,8 +427,8 @@ app.post('/update-list', (req, res) => {
     if (status) { sql += "status = ?, "; params.push(status); }
     if (name) { sql += "list_name = ?, "; params.push(name); }
     
-    sql = sql.slice(0, -2) + " WHERE id = ?";
-    params.push(listId);
+    sql = sql.slice(0, -2) + " WHERE id = ? AND user_id = ?"; params.push(listId, req.userId);
+
 
     db.query(sql, params, (err) => {
         if (err) return res.status(500).send(err);
@@ -359,18 +437,18 @@ app.post('/update-list', (req, res) => {
 });
 
 // 6. Usuń listę
-app.delete('/delete-list/:listId', (req, res) => {
-    const sql = "DELETE FROM word_lists WHERE id = ?";
-    db.query(sql, [req.params.listId], (err) => {
+app.delete('/delete-list/:listId', authenticateToken, requireSameUser, (req, res) => {
+    const sql = "DELETE FROM word_lists WHERE id = ? AND user_id = ?"; db.query(sql, [req.params.listId, req.userId], (err) => {
+
         if (err) return res.status(500).send(err);
         res.json({ success: true });
     });
 });
 
 // 7. Usuń słówko
-app.delete('/delete-word/:wordId', (req, res) => {
-    const sql = "DELETE FROM user_words WHERE id = ?";
-    db.query(sql, [req.params.wordId], (err) => {
+app.delete('/delete-word/:wordId', authenticateToken, requireSameUser, (req, res) => {
+    const sql = "DELETE uw FROM user_words uw JOIN word_lists wl ON uw.list_id = wl.id WHERE uw.id = ? AND wl.user_id = ?"; db.query(sql, [req.params.wordId, req.userId], (err) => {
+
         if (err) return res.status(500).send(err);
         res.json({ success: true });
     });
@@ -379,7 +457,7 @@ app.delete('/delete-word/:wordId', (req, res) => {
 // --- HISTORIA TESTÓW ---
 
 // 1. Dodaj (lub odśwież) test w historii
-app.post('/add-recent', (req, res) => {
+app.post('/add-recent', authenticateToken, requireSameUser, (req, res) => {
     // ZMIANA: odbieramy langFrom i langTo
     const { userId, type, testId, name, langFrom, langTo } = req.body;
 
@@ -403,7 +481,7 @@ app.post('/add-recent', (req, res) => {
     });
 });
 
-app.get('/recent-tests/:userId', (req, res) => {
+app.get('/recent-tests/:userId', authenticateToken, requireSameUser, (req, res) => {
     const sql = `
         SELECT h.*, 
                CASE WHEN h.test_type = 'builtin' THEN pl.level ELSE l.level END as level,
@@ -425,7 +503,7 @@ app.get('/recent-tests/:userId', (req, res) => {
 // --- PROFILE MANAGEMENT ---
 
 // 1. Aktualizacja profilu
-app.post('/update-profile', (req, res) => {
+app.post('/update-profile', authenticateToken, requireSameUser, async (req, res) => {
     const { userId, nickname, email, password } = req.body;
     
     let sql = "UPDATE users SET nickname = ?, email = ? ";
@@ -433,7 +511,7 @@ app.post('/update-profile', (req, res) => {
 
     if (password && password.trim() !== "") {
         sql += ", password = ? ";
-        params.push(password);
+        params.push(await bcrypt.hash(password, 10));
     }
     
     sql += " WHERE id = ?";
@@ -445,13 +523,13 @@ app.post('/update-profile', (req, res) => {
         // Pobierz zaktualizowanego usera, żeby odesłać do frontend
         db.query("SELECT * FROM users WHERE id = ?", [userId], (err, results) => {
             if (err) return res.status(500).send(err);
-            res.json(results[0]);
+            res.json(sanitizeUser(results[0]));
         });
     });
 });
 
 // 2. Usuwanie konta
-app.delete('/delete-account/:id', (req, res) => {
+app.delete('/delete-account/:id', authenticateToken, requireSameUser, (req, res) => {
     // Dzięki ON DELETE CASCADE w bazie, usunięcie usera usunie też jego listy, historię itp.
     const sql = "DELETE FROM users WHERE id = ?";
     db.query(sql, [req.params.id], (err) => {
@@ -461,7 +539,7 @@ app.delete('/delete-account/:id', (req, res) => {
 });
 
 // --- UPDATE LEARNING TIME ---
-app.post('/update-time', (req, res) => {
+app.post('/update-time', authenticateToken, requireSameUser, (req, res) => {
     const { userId, timeToAdd, clientDate } = req.body; 
 
     // 1. Aktualizacja całkowitego czasu użytkownika
@@ -486,13 +564,13 @@ app.post('/update-time', (req, res) => {
 
             // Zwracamy zaktualizowanego usera, by na bieżąco odświeżyć frontend
             db.query("SELECT * FROM users WHERE id = ?", [userId], (err, results) => {
-                res.json(results[0]);
+                res.json(sanitizeUser(results[0]));
             });
         });
     });
 });
 
-app.post('/submit-test-result', async (req, res) => {
+app.post('/submit-test-result', authenticateToken, requireSameUser, async (req, res) => {
     const { userId, testType, testId, flawlessWords, failedWords, testFlawless, isFullTest } = req.body;
     try {
         const pool = db.promise();
@@ -527,6 +605,7 @@ app.post('/submit-test-result', async (req, res) => {
 
             if (newlyLearned) {
                 await pool.query(`UPDATE users SET learned_words = learned_words + 1 WHERE id = ?`, [userId]);
+                await pool.query(`INSERT INTO activity_logs (user_id, activity_date, words_learned) VALUES (?, CURDATE(), 1) ON DUPLICATE KEY UPDATE words_learned = words_learned + 1`, [userId]);
             }
         }
 
@@ -547,14 +626,14 @@ app.post('/submit-test-result', async (req, res) => {
         }
 
         const [userRows] = await pool.query('SELECT * FROM users WHERE id = ?', [userId]);
-        res.json({ success: true, user: userRows[0] });
+        res.json({ success: true, user: sanitizeUser(userRows[0]) });
     } catch (e) {
         console.error(e);
         res.status(500).json({ error: e.message });
     }
 });
 
-app.get('/mastery/:userId', async (req, res) => {
+app.get('/mastery/:userId', authenticateToken, requireSameUser, async (req, res) => {
     try {
         const pool = db.promise();
         const [words] = await pool.query(`SELECT word_string, streak FROM user_word_streaks WHERE user_id = ?`, [req.params.userId]);
@@ -567,7 +646,7 @@ app.get('/mastery/:userId', async (req, res) => {
 });
 
 // --- STATISTICS (variable days) ---
-app.get('/user-statistics/:userId', async (req, res) => {
+app.get('/user-statistics/:userId', authenticateToken, requireSameUser, async (req, res) => {
     try {
         const userId = req.params.userId;
         const days = Math.min(Math.max(parseInt(req.query.days) || 30, 1), 365);
@@ -578,10 +657,10 @@ app.get('/user-statistics/:userId', async (req, res) => {
                    words_learned as words 
             FROM activity_logs 
             WHERE user_id = ? 
-              AND activity_date >= DATE_SUB(CURDATE(), INTERVAL ${days} DAY) 
+              AND activity_date >= DATE_SUB(CURDATE(), INTERVAL ? DAY) 
             ORDER BY activity_date ASC
         `;
-        db.query(sql, [userId], (err, results) => {
+        db.query(sql, [userId, days], (err, results) => {
             if (err) return res.status(500).send(err);
             res.json(results);
         });
@@ -592,7 +671,7 @@ app.get('/user-statistics/:userId', async (req, res) => {
 });
 
 // --- HOURLY STATISTICS ---
-app.get('/user-statistics-hourly/:userId', async (req, res) => {
+app.get('/user-statistics-hourly/:userId', authenticateToken, requireSameUser, async (req, res) => {
     try {
         const userId = req.params.userId;
         const [rows] = await db.promise().query(`
@@ -633,7 +712,7 @@ app.get('/api/leaderboard/global', async (req, res) => {
 });
 
 // Start the server
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
     console.log(`Server running on http://localhost:${PORT}`);
 });
