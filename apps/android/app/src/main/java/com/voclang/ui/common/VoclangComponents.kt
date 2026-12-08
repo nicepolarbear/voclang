@@ -91,6 +91,7 @@ fun VoclangInputField(
                     color = VoclangWhite,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Medium,
+                    fontFamily = com.voclang.ui.theme.QuicksandFontFamily,
                 ),
                 cursorBrush = SolidColor(VoclangGreen),
                 visualTransformation = if (isPassword) PasswordVisualTransformation() else VisualTransformation.None,
