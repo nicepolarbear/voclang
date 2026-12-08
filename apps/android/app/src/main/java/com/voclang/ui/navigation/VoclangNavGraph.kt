@@ -1,7 +1,13 @@
 package com.voclang.ui.navigation
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,18 +16,21 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import com.voclang.R
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -126,75 +135,83 @@ fun VoclangNavGraph(
         containerColor = VoclangBlack,
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar(containerColor = VoclangGrayBg) {
-                    NavigationBarItem(
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(VoclangBlack)
+                        .navigationBarsPadding()
+                        .height(62.dp)
+                        .padding(horizontal = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    WebNavItem(
                         selected = currentRoute == "home",
                         onClick = { navigateToTab("home") },
-                        icon = { Icon(painterResource(R.drawable.ic_home), contentDescription = "Home", modifier = Modifier.size(24.dp)) },
-                        label = { Text("Home") },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = VoclangGreen,
-                            selectedTextColor = VoclangGreen,
-                            unselectedIconColor = VoclangGrayLight,
-                            unselectedTextColor = VoclangGrayLight,
-                            indicatorColor = VoclangBlack,
-                        ),
-                    )
-                    NavigationBarItem(
+                    ) { tint ->
+                        Icon(
+                            painter = painterResource(R.drawable.ic_home),
+                            contentDescription = "Home",
+                            tint = tint,
+                            modifier = Modifier.size(28.dp),
+                        )
+                    }
+                    WebNavItem(
                         selected = currentRoute == "leaderboard",
                         onClick = { navigateToTab("leaderboard") },
-                        icon = { Icon(painterResource(R.drawable.ic_crown), contentDescription = "Leaderboard", modifier = Modifier.size(24.dp)) },
-                        label = { Text("Ranks") },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = VoclangGreen,
-                            selectedTextColor = VoclangGreen,
-                            unselectedIconColor = VoclangGrayLight,
-                            unselectedTextColor = VoclangGrayLight,
-                            indicatorColor = VoclangBlack,
-                        ),
-                    )
-                    NavigationBarItem(
-                        selected = false,
+                    ) { tint ->
+                        Icon(
+                            painter = painterResource(R.drawable.ic_crown),
+                            contentDescription = "Leaderboards",
+                            tint = tint,
+                            modifier = Modifier.size(28.dp),
+                        )
+                    }
+                    WebNavItem(
+                        selected = showCreateSheet,
                         onClick = { showCreateSheet = true },
-                        icon = {
-                            Box(
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(CircleShape)
-                                    .background(VoclangGreen),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text("+", color = VoclangBlack, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                            }
-                        },
-                        label = { Text("Add", color = VoclangGreen) },
-                    )
-                    NavigationBarItem(
+                    ) { tint ->
+                        Canvas(modifier = Modifier.size(24.dp)) {
+                            val stroke = 3.dp.toPx()
+                            val half = size.minDimension / 2f
+                            drawLine(
+                                color = tint,
+                                start = Offset(half, 2.dp.toPx()),
+                                end = Offset(half, size.height - 2.dp.toPx()),
+                                strokeWidth = stroke,
+                                cap = StrokeCap.Round,
+                            )
+                            drawLine(
+                                color = tint,
+                                start = Offset(2.dp.toPx(), half),
+                                end = Offset(size.width - 2.dp.toPx(), half),
+                                strokeWidth = stroke,
+                                cap = StrokeCap.Round,
+                            )
+                        }
+                    }
+                    WebNavItem(
                         selected = currentRoute == "stats",
                         onClick = { navigateToTab("stats") },
-                        icon = { Icon(painterResource(R.drawable.ic_stats), contentDescription = "Statistics", modifier = Modifier.size(24.dp)) },
-                        label = { Text("Stats") },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = VoclangGreen,
-                            selectedTextColor = VoclangGreen,
-                            unselectedIconColor = VoclangGrayLight,
-                            unselectedTextColor = VoclangGrayLight,
-                            indicatorColor = VoclangBlack,
-                        ),
-                    )
-                    NavigationBarItem(
+                    ) { tint ->
+                        Icon(
+                            painter = painterResource(R.drawable.ic_stats),
+                            contentDescription = "Statistics",
+                            tint = tint,
+                            modifier = Modifier.size(28.dp),
+                        )
+                    }
+                    WebNavItem(
                         selected = currentRoute == "profile",
                         onClick = { navigateToTab("profile") },
-                        icon = { Icon(painterResource(R.drawable.ic_profile), contentDescription = "Profile", modifier = Modifier.size(24.dp)) },
-                        label = { Text("Profile") },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = VoclangGreen,
-                            selectedTextColor = VoclangGreen,
-                            unselectedIconColor = VoclangGrayLight,
-                            unselectedTextColor = VoclangGrayLight,
-                            indicatorColor = VoclangBlack,
-                        ),
-                    )
+                    ) { tint ->
+                        Icon(
+                            painter = painterResource(R.drawable.ic_profile),
+                            contentDescription = "Profile",
+                            tint = tint,
+                            modifier = Modifier.size(28.dp),
+                        )
+                    }
                 }
             }
         },
@@ -400,5 +417,56 @@ fun VoclangNavGraph(
                 Spacer(Modifier.height(16.dp))
             }
         }
+    }
+}
+
+@Composable
+private fun WebNavItem(
+    selected: Boolean,
+    onClick: () -> Unit,
+    iconContent: @Composable (tint: Color) -> Unit,
+) {
+    val tint by animateColorAsState(
+        targetValue = if (selected) VoclangGreen else VoclangGrayLight,
+        animationSpec = tween(durationMillis = 250),
+        label = "navTint",
+    )
+    val liftY by animateDpAsState(
+        targetValue = if (selected) (-5).dp else 0.dp,
+        animationSpec = tween(durationMillis = 250),
+        label = "navLift",
+    )
+    val underlineScale by animateFloatAsState(
+        targetValue = if (selected) 1f else 0f,
+        animationSpec = tween(durationMillis = 250),
+        label = "navUnderline",
+    )
+
+    Column(
+        modifier = Modifier
+            .size(width = 52.dp, height = 50.dp)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick,
+            ),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Box(
+            modifier = Modifier.offset(y = liftY),
+            contentAlignment = Alignment.Center,
+        ) {
+            iconContent(tint)
+        }
+        Spacer(Modifier.height(4.dp))
+        Box(
+            modifier = Modifier
+                .width(26.dp)
+                .height(3.dp)
+                .graphicsLayer { scaleX = underlineScale }
+                .clip(RoundedCornerShape(50))
+                .background(VoclangGreen),
+        )
     }
 }
