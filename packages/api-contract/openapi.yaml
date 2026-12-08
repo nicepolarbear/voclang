@@ -1,0 +1,685 @@
+openapi: 3.1.0
+info:
+  title: Voclang API
+  version: 2.0.0
+  description: Shared REST API contract for Voclang Web and Android clients.
+servers:
+  - url: /api/v1
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ErrorPayload:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorPayload'
+        listId:
+          type: integer
+    SafeUser:
+      type: object
+      required: [id, nickname, email, xp_points, learned_words, streak, user_language, total_time_seconds]
+      properties:
+        id:
+          type: integer
+        nickname:
+          type: string
+        email:
+          type: string
+        join_date:
+          type: string
+        hours_spent:
+          type: integer
+        xp_points:
+          type: integer
+        learned_words:
+          type: integer
+        streak:
+          type: integer
+        last_activity:
+          type: string
+          nullable: true
+        user_language:
+          type: string
+        total_time_seconds:
+          type: integer
+        theme_color:
+          type: string
+    AuthResponse:
+      type: object
+      required: [user, token]
+      properties:
+        user:
+          $ref: '#/components/schemas/SafeUser'
+        token:
+          type: string
+    PublicWordList:
+      type: object
+      required: [id, list_name, lang_from, lang_to, level, word_type]
+      properties:
+        id:
+          type: integer
+        list_name:
+          type: string
+        lang_from:
+          type: string
+        lang_to:
+          type: string
+        level:
+          type: string
+          enum: [A1, A2, B1, B2, C1, C2, mixed]
+        word_type:
+          type: string
+          enum: [noun, verb, adjective, other, mixed]
+        created_at:
+          type: string
+    UserWordList:
+      allOf:
+        - $ref: '#/components/schemas/PublicWordList'
+        - type: object
+          required: [user_id, status]
+          properties:
+            user_id:
+              type: integer
+            status:
+              type: string
+              enum: [editing, ready]
+    WordItem:
+      type: object
+      required: [id, list_id, word_1, word_2]
+      properties:
+        id:
+          type: integer
+        list_id:
+          type: integer
+        word_1:
+          type: string
+        word_2:
+          type: string
+    RecentTestItem:
+      type: object
+      required: [id, user_id, test_type, test_reference_id, test_name, last_played, lang_from, lang_to]
+      properties:
+        id:
+          type: integer
+        user_id:
+          type: integer
+        test_type:
+          type: string
+          enum: [builtin, custom]
+        test_reference_id:
+          type: integer
+        test_name:
+          type: string
+        last_played:
+          type: string
+        lang_from:
+          type: string
+        lang_to:
+          type: string
+        level:
+          type: string
+          nullable: true
+        word_type:
+          type: string
+          nullable: true
+    DailyStat:
+      type: object
+      required: [date, time_spent, xp, words]
+      properties:
+        date:
+          type: string
+        time_spent:
+          type: integer
+        xp:
+          type: integer
+        words:
+          type: integer
+    HourlyStat:
+      type: object
+      required: [hour, xp, time_spent]
+      properties:
+        hour:
+          type: integer
+        xp:
+          type: integer
+        time_spent:
+          type: integer
+    WordMastery:
+      type: object
+      required: [word_string, streak]
+      properties:
+        word_string:
+          type: string
+        streak:
+          type: integer
+    TestMastery:
+      type: object
+      required: [test_type, test_id, streak]
+      properties:
+        test_type:
+          type: string
+          enum: [builtin, custom]
+        test_id:
+          type: integer
+        streak:
+          type: integer
+    MasteryResponse:
+      type: object
+      required: [words, tests]
+      properties:
+        words:
+          type: array
+          items:
+            $ref: '#/components/schemas/WordMastery'
+        tests:
+          type: array
+          items:
+            $ref: '#/components/schemas/TestMastery'
+    LeaderboardEntry:
+      type: object
+      required: [id, username, xp_points, total_time_seconds, streak, learned_words]
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        xp_points:
+          type: integer
+        total_time_seconds:
+          type: integer
+        streak:
+          type: integer
+        learned_words:
+          type: integer
+paths:
+  /auth/register:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nickname, email, password]
+              properties:
+                nickname: { type: string }
+                email: { type: string }
+                password: { type: string }
+                language: { type: string }
+      responses:
+        '201':
+          description: Registered
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+  /auth/login:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [loginInfo, password]
+              properties:
+                loginInfo: { type: string }
+                password: { type: string }
+      responses:
+        '200':
+          description: Authenticated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+  /auth/me:
+    get:
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SafeUser' }
+  /profile:
+    patch:
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nickname, email]
+              properties:
+                nickname: { type: string }
+                email: { type: string }
+                password: { type: string }
+      responses:
+        '200':
+          description: Updated user
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SafeUser' }
+    delete:
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success]
+                properties:
+                  success: { type: boolean }
+  /settings/language:
+    patch:
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [language]
+              properties:
+                language: { type: string }
+      responses:
+        '200':
+          description: Language updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, user_language]
+                properties:
+                  success: { type: boolean }
+                  user_language: { type: string }
+  /public-tests:
+    get:
+      parameters:
+        - in: query
+          name: lang
+          schema: { type: string }
+        - in: query
+          name: level
+          schema: { type: string }
+        - in: query
+          name: type
+          schema: { type: string }
+        - in: query
+          name: search
+          schema: { type: string }
+        - in: query
+          name: limit
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Public test catalog
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PublicWordList' }
+  /public-tests/{listId}:
+    get:
+      parameters:
+        - in: path
+          name: listId
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Public list details
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [list, words]
+                properties:
+                  list: { $ref: '#/components/schemas/PublicWordList' }
+                  words:
+                    type: array
+                    items: { $ref: '#/components/schemas/WordItem' }
+  /lists:
+    get:
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: User custom lists
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/UserWordList' }
+    post:
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, langFrom, langTo]
+              properties:
+                name: { type: string }
+                langFrom: { type: string }
+                langTo: { type: string }
+                level: { type: string }
+                wordType: { type: string }
+      responses:
+        '201':
+          description: Created list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [listId, name]
+                properties:
+                  listId: { type: integer }
+                  name: { type: string }
+  /lists/{listId}:
+    get:
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: listId
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: User list details
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [list, words]
+                properties:
+                  list: { $ref: '#/components/schemas/UserWordList' }
+                  words:
+                    type: array
+                    items: { $ref: '#/components/schemas/WordItem' }
+    patch:
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: listId
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: { type: string, enum: [editing, ready] }
+                name: { type: string }
+                level: { type: string }
+                wordType: { type: string }
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success]
+                properties:
+                  success: { type: boolean }
+    delete:
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: listId
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success]
+                properties:
+                  success: { type: boolean }
+  /lists/{listId}/words:
+    post:
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: listId
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [word, meaning]
+              properties:
+                word: { type: string }
+                meaning: { type: string }
+                force: { type: boolean }
+      responses:
+        '201':
+          description: Word added
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, id]
+                properties:
+                  success: { type: boolean }
+                  id: { type: integer }
+  /words/{wordId}:
+    delete:
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: wordId
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Word deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success]
+                properties:
+                  success: { type: boolean }
+  /history:
+    get:
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Recent tests
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/RecentTestItem' }
+    post:
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, testId, name]
+              properties:
+                type: { type: string, enum: [builtin, custom] }
+                testId: { type: integer }
+                name: { type: string }
+                langFrom: { type: string }
+                langTo: { type: string }
+      responses:
+        '200':
+          description: History recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success]
+                properties:
+                  success: { type: boolean }
+  /stats:
+    post:
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [xpToAdd, clientDate]
+              properties:
+                xpToAdd: { type: integer }
+                wordsToAdd: { type: integer }
+                clientDate: { type: string }
+      responses:
+        '200':
+          description: Stats updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SafeUser' }
+  /stats/time:
+    post:
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [timeToAdd, clientDate]
+              properties:
+                timeToAdd: { type: integer }
+                clientDate: { type: string }
+      responses:
+        '200':
+          description: Time updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SafeUser' }
+  /stats/weekly:
+    get:
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: query
+          name: startDate
+          required: true
+          schema: { type: string }
+        - in: query
+          name: endDate
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Active dates in range
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { type: string }
+  /stats/daily:
+    get:
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: query
+          name: days
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Daily statistics
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/DailyStat' }
+  /stats/hourly:
+    get:
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Hourly statistics for today
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/HourlyStat' }
+  /mastery:
+    get:
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Mastery streaks
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MasteryResponse' }
+  /mastery/submit:
+    post:
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [testType, testId, flawlessWords, failedWords, testFlawless, isFullTest]
+              properties:
+                testType: { type: string, enum: [builtin, custom] }
+                testId: { type: integer }
+                flawlessWords:
+                  type: array
+                  items: { type: string }
+                failedWords:
+                  type: array
+                  items: { type: string }
+                testFlawless: { type: boolean }
+                isFullTest: { type: boolean }
+      responses:
+        '200':
+          description: Mastery recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, user]
+                properties:
+                  success: { type: boolean }
+                  user: { $ref: '#/components/schemas/SafeUser' }
+  /leaderboard/global:
+    get:
+      parameters:
+        - in: query
+          name: offset
+          schema: { type: integer }
+        - in: query
+          name: type
+          schema: { type: string, enum: [xp, time, streak, learned_words, achievements] }
+      responses:
+        '200':
+          description: Global leaderboard entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/LeaderboardEntry' }

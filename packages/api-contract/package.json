@@ -1,0 +1,11 @@
+{
+  "name": "@voclang/api-contract",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "generate": "openapi-typescript openapi.yaml -o ../../apps/web/src/api/schema.d.ts"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^7.4.4"
+  }
+}

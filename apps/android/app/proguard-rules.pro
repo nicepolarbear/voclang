@@ -1,0 +1,4 @@
+-keepattributes *Annotation*
+-keepclassmembers class com.voclang.data.remote.** { *; }
+-dontwarn okhttp3.**
+-dontwarn retrofit2.**
