@@ -12,9 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.res.painterResource
+import com.voclang.R
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -92,7 +92,7 @@ fun ListEditorScreen(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onDone) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = VoclangWhite)
+                Icon(painterResource(R.drawable.ic_arrow_left), contentDescription = "Back", tint = VoclangWhite, modifier = Modifier.size(22.dp))
             }
             Text(
                 if (activeListId == null) "Create New Test" else "Edit Test",
@@ -227,7 +227,7 @@ fun ListEditorScreen(
                                 }
                             },
                         ) {
-                            Icon(Icons.Default.Delete, contentDescription = "Delete", tint = VoclangRed)
+                            Icon(painterResource(R.drawable.ic_x_mark), contentDescription = "Delete", tint = VoclangRed, modifier = Modifier.size(20.dp))
                         }
                     }
                 }

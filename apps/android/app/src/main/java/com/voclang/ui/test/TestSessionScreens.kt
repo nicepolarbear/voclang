@@ -19,11 +19,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.HelpOutline
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import com.voclang.R
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -113,7 +111,7 @@ fun TestFlowScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     IconButton(onClick = onExitHome) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = VoclangWhite)
+                        Icon(painterResource(R.drawable.ic_arrow_left), contentDescription = "Back", tint = VoclangWhite, modifier = Modifier.size(22.dp))
                     }
                     Text(
                         "Selected: ${state.selectedIds.size}/${state.allWords.size}",
@@ -148,12 +146,12 @@ fun TestFlowScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Text(word.word2, color = VoclangWhite, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                                    Row {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                                         for (i in 1..3) {
                                             Icon(
-                                                Icons.Default.Star,
+                                                painterResource(R.drawable.ic_star),
                                                 contentDescription = null,
-                                                tint = if (i <= streak) VoclangGreen else VoclangGray,
+                                                tint = if (i <= streak) Color.Unspecified else VoclangGray,
                                                 modifier = Modifier.size(14.dp),
                                             )
                                         }
@@ -197,7 +195,7 @@ fun TestFlowScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             IconButton(onClick = onExitHome) {
-                                Icon(Icons.Default.Close, contentDescription = "Exit", tint = VoclangGrayLight)
+                                Icon(painterResource(R.drawable.ic_exit), contentDescription = "Exit", tint = VoclangGrayLight, modifier = Modifier.size(22.dp))
                             }
                             Text(
                                 "${state.solvedWords.size + 1}/${state.solvedWords.size + state.remaining.size}",
@@ -372,11 +370,11 @@ fun TestFlowScreen(
                 Spacer(Modifier.height(12.dp))
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(state.solvedWords, key = { it.id }) { word ->
-                        val tierColor = when {
-                            state.firstAttempt.any { it.id == word.id } -> VoclangGreen
-                            state.secondAttempt.any { it.id == word.id } -> VoclangYellow
-                            state.thirdAttempt.any { it.id == word.id } -> VoclangOrange
-                            else -> VoclangRed
+                        val tierIcon = when {
+                            state.firstAttempt.any { it.id == word.id } -> R.drawable.ic_star
+                            state.secondAttempt.any { it.id == word.id } -> R.drawable.ic_question_mark
+                            state.thirdAttempt.any { it.id == word.id } -> R.drawable.ic_question_exclamation_mark
+                            else -> R.drawable.ic_x_mark_color
                         }
                         Row(
                             modifier = Modifier
@@ -390,7 +388,7 @@ fun TestFlowScreen(
                                 Text(word.word2, color = VoclangWhite, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                                 Text(word.word1, color = VoclangGrayLight, fontSize = 13.sp)
                             }
-                            Icon(Icons.Default.HelpOutline, contentDescription = null, tint = tierColor)
+                            Icon(painterResource(tierIcon), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(24.dp))
                         }
                     }
                 }

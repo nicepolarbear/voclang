@@ -29,13 +29,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.FlashOn
-import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.ui.res.painterResource
+import com.voclang.R
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -368,7 +363,7 @@ private fun CameraCaptureStep(
                 onClick = onBack,
                 modifier = Modifier.clip(CircleShape).background(VoclangBlack.copy(alpha = 0.6f)),
             ) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = VoclangWhite)
+                Icon(painterResource(R.drawable.ic_arrow_left), contentDescription = "Back", tint = VoclangWhite, modifier = Modifier.size(22.dp))
             }
             if (hasCameraPerm && hasFlash) {
                 IconButton(
@@ -378,10 +373,11 @@ private fun CameraCaptureStep(
                     },
                     modifier = Modifier.clip(CircleShape).background(VoclangBlack.copy(alpha = 0.6f)),
                 ) {
-                    Icon(
-                        Icons.Default.FlashOn,
-                        contentDescription = "Torch",
-                        tint = if (torchEnabled) VoclangGreen else VoclangWhite,
+                    Text(
+                        text = if (torchEnabled) "ON" else "⚡",
+                        color = if (torchEnabled) VoclangGreen else VoclangWhite,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
                     )
                 }
             }
@@ -415,7 +411,7 @@ private fun CameraCaptureStep(
                         },
                         modifier = Modifier.size(52.dp).clip(CircleShape).background(VoclangGrayBg),
                     ) {
-                        Icon(Icons.Default.PhotoLibrary, contentDescription = "Gallery", tint = VoclangWhite)
+                        Icon(painterResource(R.drawable.ic_search), contentDescription = "Gallery", tint = VoclangWhite, modifier = Modifier.size(22.dp))
                     }
 
                     IconButton(
@@ -443,7 +439,12 @@ private fun CameraCaptureStep(
                         },
                         modifier = Modifier.size(72.dp).clip(CircleShape).background(VoclangGreen),
                     ) {
-                        Icon(Icons.Default.CameraAlt, contentDescription = "Capture", tint = VoclangBlack, modifier = Modifier.size(32.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .clip(CircleShape)
+                                .background(VoclangBlack),
+                        )
                     }
 
                     Spacer(Modifier.size(52.dp))
@@ -596,7 +597,7 @@ private fun ScannedWordsPreviewStep(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = VoclangWhite)
+                Icon(painterResource(R.drawable.ic_arrow_left), contentDescription = "Back", tint = VoclangWhite, modifier = Modifier.size(22.dp))
             }
             Text("Review Extracted Pairs", color = VoclangWhite, fontWeight = FontWeight.Bold, fontSize = 18.sp)
             IconButton(
@@ -604,7 +605,7 @@ private fun ScannedWordsPreviewStep(
                     pairs = pairs.map { it.copy(word1 = it.word2, word2 = it.word1) }
                 },
             ) {
-                Icon(Icons.Default.SwapHoriz, contentDescription = "Swap Columns", tint = VoclangGreen)
+                Text("⇄", color = VoclangGreen, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             }
         }
 
@@ -714,7 +715,7 @@ private fun ScannedWordsPreviewStep(
                         IconButton(
                             onClick = { pairs = pairs.filterNot { it.id == pair.id } },
                         ) {
-                            Icon(Icons.Default.Delete, contentDescription = "Remove", tint = VoclangRed)
+                            Icon(painterResource(R.drawable.ic_x_mark), contentDescription = "Remove", tint = VoclangRed, modifier = Modifier.size(20.dp))
                         }
                     }
                 }

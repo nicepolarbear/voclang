@@ -14,14 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Person
+import androidx.compose.ui.res.painterResource
+import com.voclang.R
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
@@ -136,7 +130,7 @@ fun VoclangNavGraph(
                     NavigationBarItem(
                         selected = currentRoute == "home",
                         onClick = { navigateToTab("home") },
-                        icon = { Icon(Icons.Default.Home, contentDescription = "Home") },
+                        icon = { Icon(painterResource(R.drawable.ic_home), contentDescription = "Home", modifier = Modifier.size(24.dp)) },
                         label = { Text("Home") },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = VoclangGreen,
@@ -149,7 +143,7 @@ fun VoclangNavGraph(
                     NavigationBarItem(
                         selected = currentRoute == "leaderboard",
                         onClick = { navigateToTab("leaderboard") },
-                        icon = { Icon(Icons.Default.EmojiEvents, contentDescription = "Leaderboard") },
+                        icon = { Icon(painterResource(R.drawable.ic_crown), contentDescription = "Leaderboard", modifier = Modifier.size(24.dp)) },
                         label = { Text("Ranks") },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = VoclangGreen,
@@ -170,7 +164,7 @@ fun VoclangNavGraph(
                                     .background(VoclangGreen),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Icon(Icons.Default.Add, contentDescription = "Create", tint = VoclangBlack)
+                                Text("+", color = VoclangBlack, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                             }
                         },
                         label = { Text("Add", color = VoclangGreen) },
@@ -178,7 +172,7 @@ fun VoclangNavGraph(
                     NavigationBarItem(
                         selected = currentRoute == "stats",
                         onClick = { navigateToTab("stats") },
-                        icon = { Icon(Icons.Default.BarChart, contentDescription = "Statistics") },
+                        icon = { Icon(painterResource(R.drawable.ic_stats), contentDescription = "Statistics", modifier = Modifier.size(24.dp)) },
                         label = { Text("Stats") },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = VoclangGreen,
@@ -191,7 +185,7 @@ fun VoclangNavGraph(
                     NavigationBarItem(
                         selected = currentRoute == "profile",
                         onClick = { navigateToTab("profile") },
-                        icon = { Icon(Icons.Default.Person, contentDescription = "Profile") },
+                        icon = { Icon(painterResource(R.drawable.ic_profile), contentDescription = "Profile", modifier = Modifier.size(24.dp)) },
                         label = { Text("Profile") },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = VoclangGreen,
@@ -378,7 +372,7 @@ fun VoclangNavGraph(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Icon(Icons.Default.CameraAlt, contentDescription = null, tint = VoclangGreen)
+                    Icon(painterResource(R.drawable.ic_search), contentDescription = null, tint = VoclangGreen, modifier = Modifier.size(24.dp))
                     Column {
                         Text("Scan from Book (Offline OCR)", color = VoclangWhite, fontWeight = FontWeight.Bold)
                         Text("Take a photo and highlight words to learn", color = VoclangGrayLight, fontSize = 12.sp)
@@ -397,7 +391,7 @@ fun VoclangNavGraph(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Icon(Icons.Default.Edit, contentDescription = null, tint = VoclangGreen)
+                    Icon(painterResource(R.drawable.ic_edit), contentDescription = null, tint = VoclangGreen, modifier = Modifier.size(24.dp))
                     Column {
                         Text("Create Manual List", color = VoclangWhite, fontWeight = FontWeight.Bold)
                         Text("Type custom word pairs directly", color = VoclangGrayLight, fontSize = 12.sp)

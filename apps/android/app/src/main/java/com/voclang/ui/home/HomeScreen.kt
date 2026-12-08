@@ -18,12 +18,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Star
+import androidx.compose.ui.graphics.Color
+import com.voclang.R
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -124,7 +120,7 @@ fun HomeScreen(
                     .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Default.Search, contentDescription = "Search", tint = VoclangGreen)
+                Icon(painterResource(R.drawable.ic_search), contentDescription = "Search", tint = VoclangGreen, modifier = Modifier.size(24.dp))
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text("Ready to use tests", color = VoclangWhite, fontWeight = FontWeight.Bold)
@@ -248,9 +244,9 @@ fun MobileTestCard(
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 for (i in 1..3) {
                     Icon(
-                        Icons.Default.Star,
+                        painterResource(R.drawable.ic_star),
                         contentDescription = null,
-                        tint = if (i <= stars) VoclangGreen else VoclangGray,
+                        tint = if (i <= stars) Color.Unspecified else VoclangGray,
                         modifier = Modifier.size(12.dp),
                     )
                 }
@@ -263,7 +259,7 @@ fun MobileTestCard(
         }
         if (onEdit != null) {
             IconButton(onClick = onEdit) {
-                Icon(Icons.Default.Edit, contentDescription = "Edit", tint = VoclangGrayLight)
+                Icon(painterResource(R.drawable.ic_edit), contentDescription = "Edit", tint = VoclangGrayLight, modifier = Modifier.size(20.dp))
             }
         }
         Box(
@@ -273,7 +269,7 @@ fun MobileTestCard(
                 .background(VoclangBlack),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Default.PlayArrow, contentDescription = "Start", tint = VoclangGreen)
+            Icon(painterResource(R.drawable.ic_play_green), contentDescription = "Start", tint = Color.Unspecified, modifier = Modifier.size(20.dp))
         }
     }
 }
@@ -288,7 +284,7 @@ fun LockedFeatureBanner(message: String, onSignIn: () -> Unit) {
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Icons.Default.Lock, contentDescription = null, tint = VoclangGrayLight)
+        Icon(painterResource(R.drawable.ic_information), contentDescription = null, tint = VoclangGrayLight, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(10.dp))
         Text(message, color = VoclangGrayLight, fontSize = 13.sp, modifier = Modifier.weight(1f))
         TextButton(onClick = onSignIn) {
