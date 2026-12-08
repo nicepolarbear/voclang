@@ -1,6 +1,6 @@
 package com.voclang.ui.navigation
 
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -30,18 +32,18 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import com.voclang.R
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,7 +82,6 @@ import com.voclang.ui.theme.VoclangWhite
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VoclangNavGraph(
     repository: VoclangRepository,
@@ -98,7 +99,7 @@ fun VoclangNavGraph(
     LaunchedEffect(Unit) {
         val (initialUser, initialOffline) = repository.readInitialSessionState()
         val hasSession = (repository.hasToken() && initialUser != null) || initialOffline
-        startDest = if (hasSession) "home" else "auth"
+        startDest = if (hasSession) "main" else "auth"
         initialized = true
         if (repository.hasToken()) {
             repository.refreshMe()
@@ -117,19 +118,21 @@ fun VoclangNavGraph(
         return
     }
 
-    val navBackStack by navController.currentBackStackEntryAsState()
-    val currentRoute = navBackStack?.destination?.route
-    val showBottomBar = currentRoute in listOf("home", "leaderboard", "stats", "profile")
+    var activeTab by rememberSaveable { mutableIntStateOf(0) }
+    val tabPagerState = rememberPagerState(initialPage = activeTab, pageCount = { 4 })
 
-    fun navigateToTab(route: String) {
-        navController.navigate(route) {
-            popUpTo(navController.graph.findStartDestination().id) {
-                saveState = true
-            }
-            launchSingleTop = true
-            restoreState = true
+    LaunchedEffect(activeTab) {
+        if (tabPagerState.currentPage != activeTab) {
+            tabPagerState.animateScrollToPage(
+                page = activeTab,
+                animationSpec = tween(durationMillis = 260, easing = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1.0f)),
+            )
         }
     }
+
+    val navBackStack by navController.currentBackStackEntryAsState()
+    val currentRoute = navBackStack?.destination?.route
+    val showBottomBar = currentRoute == "main"
 
     Scaffold(
         containerColor = VoclangBlack,
@@ -146,8 +149,8 @@ fun VoclangNavGraph(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     WebNavItem(
-                        selected = currentRoute == "home",
-                        onClick = { navigateToTab("home") },
+                        selected = activeTab == 0,
+                        onClick = { activeTab = 0 },
                     ) { tint ->
                         Icon(
                             painter = painterResource(R.drawable.ic_home),
@@ -157,8 +160,8 @@ fun VoclangNavGraph(
                         )
                     }
                     WebNavItem(
-                        selected = currentRoute == "leaderboard",
-                        onClick = { navigateToTab("leaderboard") },
+                        selected = activeTab == 1,
+                        onClick = { activeTab = 1 },
                     ) { tint ->
                         Icon(
                             painter = painterResource(R.drawable.ic_crown),
@@ -199,8 +202,8 @@ fun VoclangNavGraph(
                         }
                     }
                     WebNavItem(
-                        selected = currentRoute == "stats",
-                        onClick = { navigateToTab("stats") },
+                        selected = activeTab == 2,
+                        onClick = { activeTab = 2 },
                     ) { tint ->
                         Icon(
                             painter = painterResource(R.drawable.ic_stats),
@@ -210,8 +213,8 @@ fun VoclangNavGraph(
                         )
                     }
                     WebNavItem(
-                        selected = currentRoute == "profile",
-                        onClick = { navigateToTab("profile") },
+                        selected = activeTab == 3,
+                        onClick = { activeTab = 3 },
                     ) { tint ->
                         Icon(
                             painter = painterResource(R.drawable.ic_profile),
@@ -227,10 +230,10 @@ fun VoclangNavGraph(
         NavHost(
             navController = navController,
             startDestination = startDest,
-            enterTransition = { fadeIn(animationSpec = tween(150)) },
-            exitTransition = { fadeOut(animationSpec = tween(120)) },
-            popEnterTransition = { fadeIn(animationSpec = tween(150)) },
-            popExitTransition = { fadeOut(animationSpec = tween(120)) },
+            enterTransition = { fadeIn(animationSpec = tween(160)) },
+            exitTransition = { fadeOut(animationSpec = tween(130)) },
+            popEnterTransition = { fadeIn(animationSpec = tween(160)) },
+            popExitTransition = { fadeOut(animationSpec = tween(130)) },
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
@@ -239,81 +242,86 @@ fun VoclangNavGraph(
                 AuthScreen(
                     repository = repository,
                     onAuthenticated = {
-                        navController.navigate("home") {
+                        activeTab = 0
+                        navController.navigate("main") {
                             popUpTo("auth") { inclusive = true }
                         }
                     },
                     onContinueOffline = {
-                        navController.navigate("home") {
+                        activeTab = 0
+                        navController.navigate("main") {
                             popUpTo("auth") { inclusive = true }
                         }
                     },
                 )
             }
-            composable("home") {
-                HomeScreen(
-                    repository = repository,
-                    user = cachedUser,
-                    isOfflineMode = offlineMode,
-                    onOpenSearch = { navController.navigate("search") },
-                    onOpenTest = { type, id -> navController.navigate("test/$type/$id") },
-                    onEditList = { id -> navController.navigate("editor/$id") },
-                    onRequireLogin = {
-                        scope.launch {
-                            repository.exitOfflineMode()
-                            navController.navigate("auth")
-                        }
-                    },
-                )
+            composable("main") {
+                HorizontalPager(
+                    state = tabPagerState,
+                    beyondViewportPageCount = 3,
+                    userScrollEnabled = false,
+                    modifier = Modifier.fillMaxSize(),
+                ) { page ->
+                    when (page) {
+                        0 -> HomeScreen(
+                            repository = repository,
+                            user = cachedUser,
+                            isOfflineMode = offlineMode,
+                            onOpenSearch = { navController.navigate("search") },
+                            onOpenTest = { type, id -> navController.navigate("test/$type/$id") },
+                            onEditList = { id -> navController.navigate("editor/$id") },
+                            onRequireLogin = {
+                                scope.launch {
+                                    repository.exitOfflineMode()
+                                    navController.navigate("auth")
+                                }
+                            },
+                        )
+                        1 -> LeaderboardScreen(
+                            repository = repository,
+                            isOfflineMode = offlineMode,
+                            onRequireLogin = {
+                                scope.launch {
+                                    repository.exitOfflineMode()
+                                    navController.navigate("auth")
+                                }
+                            },
+                        )
+                        2 -> StatisticsScreen(
+                            repository = repository,
+                            user = cachedUser,
+                            isOfflineMode = offlineMode,
+                            onRequireLogin = {
+                                scope.launch {
+                                    repository.exitOfflineMode()
+                                    navController.navigate("auth")
+                                }
+                            },
+                        )
+                        else -> ProfileScreen(
+                            repository = repository,
+                            user = cachedUser,
+                            isOfflineMode = offlineMode,
+                            onLoggedOut = {
+                                navController.navigate("auth") {
+                                    popUpTo(0) { inclusive = true }
+                                }
+                            },
+                            onRequireLogin = {
+                                scope.launch {
+                                    repository.exitOfflineMode()
+                                    navController.navigate("auth")
+                                }
+                            },
+                        )
+                    }
+                }
             }
             composable("search") {
                 SearchScreen(
                     repository = repository,
                     onBack = { navController.popBackStack() },
                     onSelectTest = { id -> navController.navigate("test/builtin/$id") },
-                )
-            }
-            composable("leaderboard") {
-                LeaderboardScreen(
-                    repository = repository,
-                    isOfflineMode = offlineMode,
-                    onRequireLogin = {
-                        scope.launch {
-                            repository.exitOfflineMode()
-                            navController.navigate("auth")
-                        }
-                    },
-                )
-            }
-            composable("stats") {
-                StatisticsScreen(
-                    repository = repository,
-                    user = cachedUser,
-                    isOfflineMode = offlineMode,
-                    onRequireLogin = {
-                        scope.launch {
-                            repository.exitOfflineMode()
-                            navController.navigate("auth")
-                        }
-                    },
-                )
-            }
-            composable("profile") {
-                ProfileScreen(
-                    repository = repository,
-                    user = cachedUser,
-                    isOfflineMode = offlineMode,
-                    onLoggedOut = {
-                        navController.navigate("auth") {
-                            popUpTo(0) { inclusive = true }
-                        }
-                    },
-                    onRequireLogin = {
-                        scope.launch {
-                            repository.exitOfflineMode()
-                            navController.navigate("auth")
-                        }
-                    },
                 )
             }
             composable(
@@ -338,7 +346,7 @@ fun VoclangNavGraph(
                     viewModel = vm,
                     testType = testType,
                     listId = listId,
-                    onExitHome = { navController.popBackStack("home", inclusive = false) },
+                    onExitHome = { navController.popBackStack("main", inclusive = false) },
                 )
             }
             composable("editor/new") {
@@ -375,7 +383,7 @@ fun VoclangNavGraph(
                     onExit = { navController.popBackStack() },
                     onSavedToList = { savedId ->
                         navController.navigate("test/custom/$savedId") {
-                            popUpTo("home") { inclusive = false }
+                            popUpTo("main") { inclusive = false }
                         }
                     },
                 )
@@ -515,7 +523,10 @@ private fun WebNavItem(
 ) {
     val progress by animateFloatAsState(
         targetValue = if (selected) 1f else 0f,
-        animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
+        animationSpec = tween(
+            durationMillis = 300,
+            easing = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1.0f),
+        ),
         label = "navProgress",
     )
     val liftPx = with(LocalDensity.current) { 2.5.dp.toPx() }
