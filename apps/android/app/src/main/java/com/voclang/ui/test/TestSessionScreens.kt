@@ -265,14 +265,18 @@ fun TestFlowScreen(
 
                             Spacer(Modifier.height(22.dp))
                             if (state.wrongCount < 3) {
-                                OutlinedButton(onClick = { viewModel.onIdk() }) {
-                                    Text("idk", color = VoclangWhite)
+                                Button(
+                                    onClick = { viewModel.onIdk() },
+                                    colors = ButtonDefaults.buttonColors(containerColor = VoclangGreen, contentColor = VoclangBlack),
+                                    shape = RoundedCornerShape(20.dp),
+                                ) {
+                                    Text("idk", fontWeight = FontWeight.Bold, fontSize = 15.sp)
                                 }
                             }
                             if (state.revealedAnswer != null) {
                                 Spacer(Modifier.height(10.dp))
                                 Text(
-                                    "Correct answer: ${state.revealedAnswer}",
+                                    "correct answer is: ${state.revealedAnswer}",
                                     color = VoclangRed,
                                     fontWeight = FontWeight.SemiBold,
                                 )
@@ -308,6 +312,7 @@ fun TestFlowScreen(
                                 Button(
                                     onClick = { viewModel.resumeFromAfk() },
                                     colors = ButtonDefaults.buttonColors(containerColor = VoclangGreen, contentColor = VoclangBlack),
+                                    shape = RoundedCornerShape(20.dp),
                                 ) {
                                     Text("I'm back!", fontWeight = FontWeight.Bold)
                                 }
@@ -323,72 +328,93 @@ fun TestFlowScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                Text("Test Complete!", color = VoclangWhite, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                Text("You have completed the test!", color = VoclangWhite, fontSize = 26.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "You earned ${state.score}/${state.solvedWords.size * 10} XP",
+                    "You got: ${state.score}/${state.solvedWords.size * 10} xp!",
                     color = VoclangGreen,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold,
                 )
                 Spacer(Modifier.height(28.dp))
                 Button(
                     onClick = { viewModel.setPhase(TestPhase.RESTART) },
                     colors = ButtonDefaults.buttonColors(containerColor = VoclangGreen, contentColor = VoclangBlack),
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
                 ) {
-                    Text("Start Again", fontWeight = FontWeight.Bold)
+                    Icon(painterResource(R.drawable.ic_restart), contentDescription = null, tint = VoclangBlack, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("start again", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
-                Spacer(Modifier.height(10.dp))
-                OutlinedButton(
+                Spacer(Modifier.height(12.dp))
+                Button(
                     onClick = { viewModel.setPhase(TestPhase.REVIEW) },
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = VoclangGreen, contentColor = VoclangBlack),
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
                 ) {
-                    Text("Review Answers", color = VoclangWhite)
+                    Icon(painterResource(R.drawable.ic_search), contentDescription = null, tint = VoclangBlack, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("review", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
-                Spacer(Modifier.height(10.dp))
-                OutlinedButton(
+                Spacer(Modifier.height(12.dp))
+                Button(
                     onClick = onExitHome,
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = VoclangGrayBg, contentColor = VoclangWhite),
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
                 ) {
-                    Text("Exit", color = VoclangGrayLight)
+                    Icon(painterResource(R.drawable.ic_exit), contentDescription = null, tint = VoclangWhite, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("exit", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
             }
         }
         state.phase == TestPhase.REVIEW -> {
             Column(Modifier.fillMaxSize().background(VoclangBlack).padding(16.dp)) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(VoclangGrayBg)
+                        .padding(16.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Review Answers", color = VoclangWhite, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    OutlinedButton(onClick = { viewModel.setPhase(TestPhase.END) }) {
-                        Text("Back", color = VoclangWhite)
+                    Text("Review your answers", color = VoclangWhite, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Button(
+                        onClick = { viewModel.setPhase(TestPhase.END) },
+                        colors = ButtonDefaults.buttonColors(containerColor = VoclangGreen, contentColor = VoclangBlack),
+                        shape = RoundedCornerShape(20.dp),
+                    ) {
+                        Icon(painterResource(R.drawable.ic_exit), contentDescription = null, tint = VoclangBlack, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("exit", fontWeight = FontWeight.Bold)
                     }
                 }
                 Spacer(Modifier.height(12.dp))
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     items(state.solvedWords, key = { it.id }) { word ->
-                        val tierIcon = when {
-                            state.firstAttempt.any { it.id == word.id } -> R.drawable.ic_star
-                            state.secondAttempt.any { it.id == word.id } -> R.drawable.ic_question_mark
-                            state.thirdAttempt.any { it.id == word.id } -> R.drawable.ic_question_exclamation_mark
-                            else -> R.drawable.ic_x_mark_color
+                        val (tierColor, tierIcon) = when {
+                            state.firstAttempt.any { it.id == word.id } -> VoclangGreen to R.drawable.ic_star
+                            state.secondAttempt.any { it.id == word.id } -> VoclangYellow to R.drawable.ic_question_mark
+                            state.thirdAttempt.any { it.id == word.id } -> VoclangOrange to R.drawable.ic_question_exclamation_mark
+                            else -> VoclangRed to R.drawable.ic_x_mark_color
                         }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(VoclangGrayBg)
-                                .padding(14.dp),
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(tierColor)
+                                .padding(horizontal = 18.dp, vertical = 14.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Column(Modifier.weight(1f)) {
-                                Text(word.word2, color = VoclangWhite, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                                Text(word.word1, color = VoclangGrayLight, fontSize = 13.sp)
+                                Text(word.word2, color = VoclangGrayBg, fontWeight = FontWeight.ExtraBold, fontSize = 19.sp)
+                                Text(word.word1, color = VoclangGrayBg, fontSize = 14.sp)
                             }
-                            Icon(painterResource(tierIcon), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(24.dp))
+                            Icon(painterResource(tierIcon), contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(26.dp))
                         }
                     }
                 }

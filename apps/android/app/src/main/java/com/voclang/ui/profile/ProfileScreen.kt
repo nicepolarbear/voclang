@@ -1,6 +1,8 @@
 package com.voclang.ui.profile
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,17 +14,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,15 +31,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.voclang.R
 import com.voclang.data.remote.SafeUserDto
 import com.voclang.data.repository.VoclangRepository
+import com.voclang.ui.common.VoclangInputField
 import com.voclang.ui.common.VoclangLanguages
+import com.voclang.ui.common.VoclangPrimaryButton
+import com.voclang.ui.common.VoclangSecondaryButton
 import com.voclang.ui.home.LockedFeatureBanner
 import com.voclang.ui.theme.VoclangBlack
+import com.voclang.ui.theme.VoclangGray
 import com.voclang.ui.theme.VoclangGrayBg
 import com.voclang.ui.theme.VoclangGrayLight
 import com.voclang.ui.theme.VoclangGreen
@@ -89,6 +93,7 @@ fun ProfileScreen(
 
     val level = (user.xpPoints / 1000) + 1
     val levelXp = user.xpPoints % 1000
+    val progressSweep = (levelXp / 1000f) * 360f
 
     Column(
         modifier = Modifier
@@ -99,46 +104,40 @@ fun ProfileScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            modifier = Modifier
-                .size(80.dp)
-                .clip(CircleShape)
-                .background(VoclangGreen),
+            modifier = Modifier.size(110.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                user.nickname.firstOrNull()?.uppercase() ?: "?",
-                color = VoclangBlack,
-                fontSize = 34.sp,
-                fontWeight = FontWeight.Bold,
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val stroke = 8.dp.toPx()
+                drawArc(
+                    color = VoclangGrayBg,
+                    startAngle = -90f,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    style = Stroke(width = stroke, cap = StrokeCap.Round),
+                )
+                drawArc(
+                    color = VoclangGreen,
+                    startAngle = -90f,
+                    sweepAngle = progressSweep,
+                    useCenter = false,
+                    style = Stroke(width = stroke, cap = StrokeCap.Round),
+                )
+            }
+            Icon(
+                painter = painterResource(R.drawable.ic_profile),
+                contentDescription = null,
+                tint = VoclangWhite,
+                modifier = Modifier.size(44.dp),
             )
         }
 
         Spacer(Modifier.height(10.dp))
         Text(user.nickname, color = VoclangWhite, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text("Level $level · $levelXp / 1000 XP", color = VoclangGreen, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         Text(user.email, color = VoclangGrayLight, fontSize = 13.sp)
 
         Spacer(Modifier.height(16.dp))
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(VoclangGrayBg)
-                .padding(16.dp),
-        ) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Level $level", color = VoclangWhite, fontWeight = FontWeight.Bold)
-                Text("$levelXp / 1000 XP", color = VoclangGreen, fontWeight = FontWeight.Bold)
-            }
-            Spacer(Modifier.height(8.dp))
-            LinearProgressIndicator(
-                progress = { levelXp / 1000f },
-                modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
-                color = VoclangGreen,
-                trackColor = VoclangBlack,
-            )
-        }
-
-        Spacer(Modifier.height(14.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StatMiniCard("Streak", "${user.streak}d", Modifier.weight(1f))
             StatMiniCard("Words", "${user.learnedWords}", Modifier.weight(1f))
@@ -148,12 +147,12 @@ fun ProfileScreen(
         Spacer(Modifier.height(16.dp))
 
         Box(modifier = Modifier.fillMaxWidth()) {
-            OutlinedButton(onClick = { langExpanded = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    "Native Language: ${VoclangLanguages.byCode(user.userLanguage).name}",
-                    color = VoclangWhite,
-                )
-            }
+            VoclangSecondaryButton(
+                text = "Native Language: ${VoclangLanguages.byCode(user.userLanguage).name}",
+                iconRes = R.drawable.ic_settings,
+                onClick = { langExpanded = true },
+                modifier = Modifier.fillMaxWidth(),
+            )
             DropdownMenu(expanded = langExpanded, onDismissRequest = { langExpanded = false }) {
                 VoclangLanguages.all.values.forEach { lang ->
                     DropdownMenuItem(
@@ -176,35 +175,36 @@ fun ProfileScreen(
         }
 
         Spacer(Modifier.height(12.dp))
-        OutlinedButton(onClick = { editing = !editing }, modifier = Modifier.fillMaxWidth()) {
-            Text(if (editing) "Close Edit Profile" else "Edit Profile", color = VoclangWhite)
-        }
+        VoclangSecondaryButton(
+            text = if (editing) "Close Edit Profile" else "Edit Profile",
+            iconRes = R.drawable.ic_edit,
+            onClick = { editing = !editing },
+            modifier = Modifier.fillMaxWidth(),
+        )
 
         if (editing) {
-            Spacer(Modifier.height(10.dp))
-            OutlinedTextField(
+            Spacer(Modifier.height(12.dp))
+            VoclangInputField(
                 value = editNick,
                 onValueChange = { editNick = it },
-                label = { Text("Nickname") },
-                modifier = Modifier.fillMaxWidth(),
+                placeholder = "Nickname",
             )
             Spacer(Modifier.height(8.dp))
-            OutlinedTextField(
+            VoclangInputField(
                 value = editEmail,
                 onValueChange = { editEmail = it },
-                label = { Text("Email") },
-                modifier = Modifier.fillMaxWidth(),
+                placeholder = "Email",
             )
             Spacer(Modifier.height(8.dp))
-            OutlinedTextField(
+            VoclangInputField(
                 value = editPass,
                 onValueChange = { editPass = it },
-                label = { Text("New Password (optional)") },
-                visualTransformation = PasswordVisualTransformation(),
-                modifier = Modifier.fillMaxWidth(),
+                placeholder = "New Password (optional)",
+                isPassword = true,
             )
-            Spacer(Modifier.height(10.dp))
-            Button(
+            Spacer(Modifier.height(14.dp))
+            VoclangPrimaryButton(
+                text = "Save Changes",
                 onClick = {
                     scope.launch {
                         runCatching {
@@ -222,31 +222,31 @@ fun ProfileScreen(
                         }
                     }
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = VoclangGreen, contentColor = VoclangBlack),
                 modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text("Save Changes", fontWeight = FontWeight.Bold)
-            }
+            )
         }
 
         Spacer(Modifier.height(12.dp))
-        OutlinedButton(onClick = { showInfoDialog = true }, modifier = Modifier.fillMaxWidth()) {
-            Text("About Voclang", color = VoclangGrayLight)
-        }
+        VoclangSecondaryButton(
+            text = "About Voclang",
+            iconRes = R.drawable.ic_information,
+            textColor = VoclangGrayLight,
+            onClick = { showInfoDialog = true },
+            modifier = Modifier.fillMaxWidth(),
+        )
 
         Spacer(Modifier.height(12.dp))
-        Button(
+        VoclangSecondaryButton(
+            text = "Log Out",
+            iconRes = R.drawable.ic_exit,
             onClick = {
                 scope.launch {
                     repository.logout()
                     onLoggedOut()
                 }
             },
-            colors = ButtonDefaults.buttonColors(containerColor = VoclangGrayBg, contentColor = VoclangWhite),
             modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text("Log Out")
-        }
+        )
 
         Spacer(Modifier.height(8.dp))
         TextButton(onClick = { showDeleteDialog = true }) {

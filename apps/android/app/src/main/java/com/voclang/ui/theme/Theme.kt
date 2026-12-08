@@ -6,14 +6,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 val VoclangGreen = Color(0xFF00DA50)
-val VoclangBlack = Color(0xFF141414)
-val VoclangGrayBg = Color(0xFF282828)
+val VoclangBlack = Color(0xFF0F0F0F)
+val VoclangGrayBg = Color(0xFF191919)
 val VoclangWhite = Color(0xFFE6E6E6)
-val VoclangGrayLight = Color(0xFFBEBEBE)
+val VoclangGrayLight = Color(0xFFAAAAAA)
 val VoclangGray = Color(0xFF646464)
-val VoclangRed = Color(0xFFEB4034)
-val VoclangYellow = Color(0xFFFFD700)
-val VoclangOrange = Color(0xFFFF8C00)
+val VoclangRed = Color(0xFFD94545)
+val VoclangYellow = Color(0xFFFFF758)
+val VoclangOrange = Color(0xFFFFA500)
 
 private val DarkColorScheme = darkColorScheme(
     primary = VoclangGreen,
