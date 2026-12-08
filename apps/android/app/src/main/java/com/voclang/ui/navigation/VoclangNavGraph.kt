@@ -115,8 +115,6 @@ fun VoclangNavGraph(
         return
     }
 
-    var showCreateSheet by remember { mutableStateOf(false) }
-
     val navBackStack by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStack?.destination?.route
     val showBottomBar = currentRoute in listOf("home", "leaderboard", "stats", "profile")
@@ -167,24 +165,32 @@ fun VoclangNavGraph(
                             modifier = Modifier.size(28.dp),
                         )
                     }
-                    WebNavItem(
-                        selected = showCreateSheet,
-                        onClick = { showCreateSheet = true },
-                    ) { tint ->
-                        Canvas(modifier = Modifier.size(24.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(RoundedCornerShape(13.dp))
+                            .background(VoclangGreen)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = { navController.navigate("create") },
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Canvas(modifier = Modifier.size(20.dp)) {
                             val stroke = 3.dp.toPx()
                             val half = size.minDimension / 2f
                             drawLine(
-                                color = tint,
-                                start = Offset(half, 2.dp.toPx()),
-                                end = Offset(half, size.height - 2.dp.toPx()),
+                                color = VoclangBlack,
+                                start = Offset(half, 1.dp.toPx()),
+                                end = Offset(half, size.height - 1.dp.toPx()),
                                 strokeWidth = stroke,
                                 cap = StrokeCap.Round,
                             )
                             drawLine(
-                                color = tint,
-                                start = Offset(2.dp.toPx(), half),
-                                end = Offset(size.width - 2.dp.toPx(), half),
+                                color = VoclangBlack,
+                                start = Offset(1.dp.toPx(), half),
+                                end = Offset(size.width - 1.dp.toPx(), half),
                                 strokeWidth = stroke,
                                 cap = StrokeCap.Round,
                             )
@@ -349,6 +355,13 @@ fun VoclangNavGraph(
                     onDone = { navController.popBackStack() },
                 )
             }
+            composable("create") {
+                CreateTestChoiceScreen(
+                    onBack = { navController.popBackStack() },
+                    onScanBook = { navController.navigate("scanner") },
+                    onCreateManual = { navController.navigate("editor/new") },
+                )
+            }
             composable("scanner") {
                 BookScannerFlow(
                     repository = repository,
@@ -363,59 +376,118 @@ fun VoclangNavGraph(
             }
         }
     }
+}
 
-    if (showCreateSheet) {
-        ModalBottomSheet(
-            onDismissRequest = { showCreateSheet = false },
-            containerColor = VoclangGrayBg,
+@Composable
+private fun CreateTestChoiceScreen(
+    onBack: () -> Unit,
+    onScanBook: () -> Unit,
+    onCreateManual: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(VoclangBlack)
+            .padding(20.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .size(40.dp)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onBack,
+                    ),
+                contentAlignment = Alignment.Center,
             ) {
-                Text("Add Vocabulary", color = VoclangWhite, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(VoclangBlack)
-                        .clickable {
-                            showCreateSheet = false
-                            navController.navigate("scanner")
-                        }
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Icon(painterResource(R.drawable.ic_search), contentDescription = null, tint = VoclangGreen, modifier = Modifier.size(24.dp))
-                    Column {
-                        Text("Scan from Book (Offline OCR)", color = VoclangWhite, fontWeight = FontWeight.Bold)
-                        Text("Take a photo and highlight words to learn", color = VoclangGrayLight, fontSize = 12.sp)
-                    }
-                }
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(VoclangBlack)
-                        .clickable {
-                            showCreateSheet = false
-                            navController.navigate("editor/new")
-                        }
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Icon(painterResource(R.drawable.ic_edit), contentDescription = null, tint = VoclangGreen, modifier = Modifier.size(24.dp))
-                    Column {
-                        Text("Create Manual List", color = VoclangWhite, fontWeight = FontWeight.Bold)
-                        Text("Type custom word pairs directly", color = VoclangGrayLight, fontSize = 12.sp)
-                    }
-                }
-                Spacer(Modifier.height(16.dp))
+                Icon(
+                    painter = painterResource(R.drawable.ic_arrow_left),
+                    contentDescription = "Back",
+                    tint = VoclangWhite,
+                    modifier = Modifier.size(22.dp),
+                )
             }
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = "Create Test",
+                color = VoclangWhite,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+
+        Spacer(Modifier.height(28.dp))
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(VoclangGrayBg)
+                .clickable(onClick = onScanBook)
+                .padding(20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_camera_temp),
+                contentDescription = null,
+                tint = VoclangGreen,
+                modifier = Modifier.size(32.dp),
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Scan from Book", color = VoclangWhite, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Take a photo and highlight words to learn offline",
+                    color = VoclangGrayLight,
+                    fontSize = 13.sp,
+                )
+            }
+            Icon(
+                painter = painterResource(R.drawable.ic_arrow_right),
+                contentDescription = null,
+                tint = VoclangGrayLight,
+                modifier = Modifier.size(16.dp),
+            )
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(VoclangGrayBg)
+                .clickable(onClick = onCreateManual)
+                .padding(20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_edit),
+                contentDescription = null,
+                tint = VoclangGreen,
+                modifier = Modifier.size(32.dp),
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Create Manual List", color = VoclangWhite, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Type custom word pairs directly",
+                    color = VoclangGrayLight,
+                    fontSize = 13.sp,
+                )
+            }
+            Icon(
+                painter = painterResource(R.drawable.ic_arrow_right),
+                contentDescription = null,
+                tint = VoclangGrayLight,
+                modifier = Modifier.size(16.dp),
+            )
         }
     }
 }

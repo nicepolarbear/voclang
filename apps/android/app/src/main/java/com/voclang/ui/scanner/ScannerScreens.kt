@@ -374,11 +374,19 @@ private fun CameraCaptureStep(
                     modifier = Modifier.clip(CircleShape).background(VoclangBlack.copy(alpha = 0.6f)),
                 ) {
                     Text(
-                        text = if (torchEnabled) "ON" else "⚡",
-                        color = if (torchEnabled) VoclangGreen else VoclangWhite,
+                        text = if (torchEnabled) "ON" else "",
+                        color = VoclangGreen,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
+                        fontSize = 11.sp,
                     )
+                    if (!torchEnabled) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_flash_temp),
+                            contentDescription = "Torch",
+                            tint = VoclangWhite,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
                 }
             }
         }
@@ -411,7 +419,7 @@ private fun CameraCaptureStep(
                         },
                         modifier = Modifier.size(52.dp).clip(CircleShape).background(VoclangGrayBg),
                     ) {
-                        Icon(painterResource(R.drawable.ic_search), contentDescription = "Gallery", tint = VoclangWhite, modifier = Modifier.size(22.dp))
+                        Icon(painterResource(R.drawable.ic_gallery_temp), contentDescription = "Gallery", tint = VoclangWhite, modifier = Modifier.size(22.dp))
                     }
 
                     IconButton(
@@ -439,11 +447,11 @@ private fun CameraCaptureStep(
                         },
                         modifier = Modifier.size(72.dp).clip(CircleShape).background(VoclangGreen),
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(30.dp)
-                                .clip(CircleShape)
-                                .background(VoclangBlack),
+                        Icon(
+                            painter = painterResource(R.drawable.ic_camera_temp),
+                            contentDescription = "Capture",
+                            tint = VoclangBlack,
+                            modifier = Modifier.size(30.dp),
                         )
                     }
 
@@ -605,7 +613,12 @@ private fun ScannedWordsPreviewStep(
                     pairs = pairs.map { it.copy(word1 = it.word2, word2 = it.word1) }
                 },
             ) {
-                Text("⇄", color = VoclangGreen, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Icon(
+                    painter = painterResource(R.drawable.ic_swap_temp),
+                    contentDescription = "Swap Columns",
+                    tint = VoclangGreen,
+                    modifier = Modifier.size(22.dp),
+                )
             }
         }
 
