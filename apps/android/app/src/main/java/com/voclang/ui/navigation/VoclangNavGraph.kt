@@ -1,9 +1,10 @@
 package com.voclang.ui.navigation
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -17,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,6 +26,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import com.voclang.R
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -225,6 +227,10 @@ fun VoclangNavGraph(
         NavHost(
             navController = navController,
             startDestination = startDest,
+            enterTransition = { fadeIn(animationSpec = tween(150)) },
+            exitTransition = { fadeOut(animationSpec = tween(120)) },
+            popEnterTransition = { fadeIn(animationSpec = tween(150)) },
+            popExitTransition = { fadeOut(animationSpec = tween(120)) },
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
@@ -396,7 +402,7 @@ private fun CreateTestChoiceScreen(
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(44.dp)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -408,10 +414,10 @@ private fun CreateTestChoiceScreen(
                     painter = painterResource(R.drawable.ic_arrow_left),
                     contentDescription = "Back",
                     tint = VoclangWhite,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(28.dp),
                 )
             }
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(10.dp))
             Text(
                 text = "Create Test",
                 color = VoclangWhite,
@@ -420,26 +426,28 @@ private fun CreateTestChoiceScreen(
             )
         }
 
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(32.dp))
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(VoclangGrayBg)
-                .clickable(onClick = onScanBook)
-                .padding(20.dp),
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onScanBook,
+                )
+                .padding(vertical = 22.dp, horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_camera_temp),
                 contentDescription = null,
                 tint = VoclangGreen,
-                modifier = Modifier.size(32.dp),
+                modifier = Modifier.size(42.dp),
             )
             Column(modifier = Modifier.weight(1f)) {
-                Text("Scan from Book", color = VoclangWhite, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text("Scan from Book", color = VoclangWhite, fontWeight = FontWeight.Bold, fontSize = 19.sp)
                 Spacer(Modifier.height(4.dp))
                 Text(
                     "Take a photo and highlight words to learn offline",
@@ -451,30 +459,37 @@ private fun CreateTestChoiceScreen(
                 painter = painterResource(R.drawable.ic_arrow_right),
                 contentDescription = null,
                 tint = VoclangGrayLight,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(18.dp),
             )
         }
 
-        Spacer(Modifier.height(16.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(com.voclang.ui.theme.VoclangGray.copy(alpha = 0.45f)),
+        )
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(VoclangGrayBg)
-                .clickable(onClick = onCreateManual)
-                .padding(20.dp),
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onCreateManual,
+                )
+                .padding(vertical = 22.dp, horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_edit),
                 contentDescription = null,
                 tint = VoclangGreen,
-                modifier = Modifier.size(32.dp),
+                modifier = Modifier.size(42.dp),
             )
             Column(modifier = Modifier.weight(1f)) {
-                Text("Create Manual List", color = VoclangWhite, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text("Create Manual List", color = VoclangWhite, fontWeight = FontWeight.Bold, fontSize = 19.sp)
                 Spacer(Modifier.height(4.dp))
                 Text(
                     "Type custom word pairs directly",
@@ -486,7 +501,7 @@ private fun CreateTestChoiceScreen(
                 painter = painterResource(R.drawable.ic_arrow_right),
                 contentDescription = null,
                 tint = VoclangGrayLight,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(18.dp),
             )
         }
     }
@@ -498,21 +513,13 @@ private fun WebNavItem(
     onClick: () -> Unit,
     iconContent: @Composable (tint: Color) -> Unit,
 ) {
-    val tint by animateColorAsState(
-        targetValue = if (selected) VoclangGreen else VoclangGrayLight,
-        animationSpec = tween(durationMillis = 250),
-        label = "navTint",
-    )
-    val liftY by animateDpAsState(
-        targetValue = if (selected) (-5).dp else 0.dp,
-        animationSpec = tween(durationMillis = 250),
-        label = "navLift",
-    )
-    val underlineScale by animateFloatAsState(
+    val progress by animateFloatAsState(
         targetValue = if (selected) 1f else 0f,
-        animationSpec = tween(durationMillis = 250),
-        label = "navUnderline",
+        animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
+        label = "navProgress",
     )
+    val liftPx = with(LocalDensity.current) { 2.5.dp.toPx() }
+    val tint = lerp(VoclangGrayLight, VoclangGreen, progress)
 
     Column(
         modifier = Modifier
@@ -526,7 +533,9 @@ private fun WebNavItem(
         verticalArrangement = Arrangement.Center,
     ) {
         Box(
-            modifier = Modifier.offset(y = liftY),
+            modifier = Modifier.graphicsLayer {
+                translationY = -progress * liftPx
+            },
             contentAlignment = Alignment.Center,
         ) {
             iconContent(tint)
@@ -536,7 +545,10 @@ private fun WebNavItem(
             modifier = Modifier
                 .width(26.dp)
                 .height(3.dp)
-                .graphicsLayer { scaleX = underlineScale }
+                .graphicsLayer {
+                    scaleX = progress
+                    alpha = progress
+                }
                 .clip(RoundedCornerShape(50))
                 .background(VoclangGreen),
         )

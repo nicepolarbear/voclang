@@ -92,12 +92,16 @@ fun LeaderboardScreen(
     var tab by remember { mutableStateOf("General") }
     var catIdx by remember { mutableIntStateOf(2) }
     val currentCat = LB_CATEGORIES[catIdx]
-    var entries by remember { mutableStateOf<List<LeaderboardEntryDto>>(emptyList()) }
+    var entries by remember { mutableStateOf(repository.memLeaderboards[currentCat.id] ?: emptyList()) }
     var hasMore by remember { mutableStateOf(false) }
 
     LaunchedEffect(currentCat.id) {
-        entries = runCatching { repository.getLeaderboard(0, currentCat.id) }.getOrDefault(emptyList())
-        hasMore = entries.size == 20
+        val cached = repository.memLeaderboards[currentCat.id]
+        if (cached != null) entries = cached
+        val fresh = runCatching { repository.getLeaderboard(0, currentCat.id) }.getOrDefault(cached ?: emptyList())
+        entries = fresh
+        repository.memLeaderboards[currentCat.id] = fresh
+        hasMore = fresh.size == 20
     }
 
     Column(

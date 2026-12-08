@@ -44,6 +44,14 @@ class VoclangRepository(
     val cachedUserFlow: Flow<SafeUserDto?> = tokenStore.cachedUserFlow
     val offlineModeFlow: Flow<Boolean> = tokenStore.offlineModeFlow
 
+    @Volatile var memPublicTests: List<WordListDto> = emptyList()
+    @Volatile var memUserLists: List<WordListDto> = emptyList()
+    @Volatile var memRecentTests: List<RecentTestDto> = emptyList()
+    @Volatile var memWeeklyDays: List<String> = emptyList()
+    @Volatile var memMastery: MasteryState = MasteryState()
+    @Volatile var memDaily30: List<DailyStatDto> = emptyList()
+    val memLeaderboards: MutableMap<String, List<LeaderboardEntryDto>> = mutableMapOf()
+
     fun hasToken(): Boolean = !tokenStore.getToken().isNullOrBlank()
 
     suspend fun readInitialSessionState(): Pair<SafeUserDto?, Boolean> = tokenStore.readInitialState()
@@ -91,6 +99,11 @@ class VoclangRepository(
     }
 
     private suspend fun clearUserCache() {
+        memUserLists = emptyList()
+        memRecentTests = emptyList()
+        memWeeklyDays = emptyList()
+        memMastery = MasteryState()
+        memDaily30 = emptyList()
         dao.clearAllCustomLists()
         dao.pruneOrphanWords()
         dao.clearWordMastery()

@@ -80,14 +80,16 @@ fun StatisticsScreen(
 
     val scope = rememberCoroutineScope()
     var period by remember { mutableStateOf("30d") }
-    var daily30 by remember { mutableStateOf<List<DailyStatDto>>(emptyList()) }
-    var periodDaily by remember { mutableStateOf<List<DailyStatDto>>(emptyList()) }
+    var daily30 by remember { mutableStateOf(repository.memDaily30) }
+    var periodDaily by remember { mutableStateOf(repository.memDaily30) }
     var hourly by remember { mutableStateOf<List<HourlyStatDto>>(emptyList()) }
     var selectedTooltip by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(period) {
         selectedTooltip = null
-        daily30 = runCatching { repository.getDailyStats(30) }.getOrDefault(emptyList())
+        val fresh30 = runCatching { repository.getDailyStats(30) }.getOrDefault(daily30)
+        daily30 = fresh30
+        repository.memDaily30 = fresh30
         if (period == "24h") {
             hourly = runCatching { repository.getHourlyStats() }.getOrDefault(emptyList())
         } else {
@@ -96,7 +98,7 @@ fun StatisticsScreen(
                 "1y" -> 365
                 else -> 30
             }
-            periodDaily = if (period == "30d") daily30 else runCatching { repository.getDailyStats(days) }.getOrDefault(emptyList())
+            periodDaily = if (period == "30d") fresh30 else runCatching { repository.getDailyStats(days) }.getOrDefault(emptyList())
         }
     }
 

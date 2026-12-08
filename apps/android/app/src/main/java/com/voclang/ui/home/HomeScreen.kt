@@ -60,18 +60,27 @@ fun HomeScreen(
     onEditList: (listId: Int) -> Unit,
     onRequireLogin: () -> Unit,
 ) {
-    var publicTests by remember { mutableStateOf<List<WordListDto>>(emptyList()) }
-    var recentTests by remember { mutableStateOf<List<RecentTestDto>>(emptyList()) }
-    var userLists by remember { mutableStateOf<List<WordListDto>>(emptyList()) }
-    var mastery by remember { mutableStateOf(MasteryState()) }
-    var loading by remember { mutableStateOf(true) }
+    var publicTests by remember { mutableStateOf(repository.memPublicTests) }
+    var recentTests by remember { mutableStateOf(repository.memRecentTests) }
+    var userLists by remember { mutableStateOf(repository.memUserLists) }
+    var mastery by remember { mutableStateOf(repository.memMastery) }
+    var loading by remember { mutableStateOf(repository.memPublicTests.isEmpty()) }
 
     LaunchedEffect(user?.id, isOfflineMode) {
-        loading = true
-        publicTests = runCatching { repository.getPublicTests(limit = 5) }.getOrDefault(emptyList())
-        userLists = runCatching { repository.getUserLists() }.getOrDefault(emptyList())
-        recentTests = if (!isOfflineMode && user != null) repository.getHistory() else emptyList()
-        mastery = repository.getMastery()
+        if (publicTests.isEmpty()) loading = true
+        val pub = runCatching { repository.getPublicTests(limit = 5) }.getOrDefault(publicTests)
+        val usr = runCatching { repository.getUserLists() }.getOrDefault(userLists)
+        val rec = if (!isOfflineMode && user != null) repository.getHistory() else emptyList()
+        val mst = repository.getMastery()
+
+        publicTests = pub
+        userLists = usr
+        recentTests = rec
+        mastery = mst
+        repository.memPublicTests = pub
+        repository.memUserLists = usr
+        repository.memRecentTests = rec
+        repository.memMastery = mst
         loading = false
     }
 
@@ -262,15 +271,12 @@ fun MobileTestCard(
                 Icon(painterResource(R.drawable.ic_edit), contentDescription = "Edit", tint = VoclangGrayLight, modifier = Modifier.size(20.dp))
             }
         }
-        Box(
-            modifier = Modifier
-                .size(34.dp)
-                .clip(RoundedCornerShape(17.dp))
-                .background(VoclangBlack),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(painterResource(R.drawable.ic_play_green), contentDescription = "Start", tint = Color.Unspecified, modifier = Modifier.size(20.dp))
-        }
+        Icon(
+            painterResource(R.drawable.ic_play_green),
+            contentDescription = "Start",
+            tint = Color.Unspecified,
+            modifier = Modifier.size(28.dp),
+        )
     }
 }
 
